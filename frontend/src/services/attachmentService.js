@@ -9,7 +9,7 @@ import apiClient from '../lib/apiClient';
  * the backend persists the Attachment record.
  */
 
-// PRD §4.4 step 2 whitelist: gambar, pdf, docx, xlsx, zip — never exe/sh/bat.
+// PRD §4.4 step 2 whitelist: gambar, pdf, docx, xlsx, zip, md — never exe/sh/bat.
 export const ALLOWED_MIME_TYPES = [
   'image/png',
   'image/jpeg',
@@ -21,8 +21,12 @@ export const ALLOWED_MIME_TYPES = [
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
   'application/vnd.ms-excel',
   'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  'text/markdown',
+  'text/x-markdown',
+  'text/plain',
   'application/zip',
   'application/x-zip-compressed',
+  '.md',
 ];
 
 export const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024; // 10MB, PRD §4.4 step 2
@@ -35,7 +39,8 @@ export const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024; // 10MB, PRD §4.4 step 2
  */
 export function validateFile(file) {
   if (file.size > MAX_FILE_SIZE_BYTES) return { ok: false, error: 'FILE_TOO_LARGE' };
-  if (!ALLOWED_MIME_TYPES.includes(file.type)) return { ok: false, error: 'FILE_TYPE_NOT_ALLOWED' };
+  const isMdExtension = file.name && file.name.toLowerCase().endsWith('.md');
+  if (!ALLOWED_MIME_TYPES.includes(file.type) && !isMdExtension) return { ok: false, error: 'FILE_TYPE_NOT_ALLOWED' };
   return { ok: true };
 }
 

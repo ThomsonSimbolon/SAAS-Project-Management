@@ -35,7 +35,7 @@ export default function Modal({ isOpen, onClose, title, children, footer, size =
 
   return createPortal(
     <div className="fixed inset-0 z-50 flex sm:items-center sm:justify-center">
-      <div className="absolute inset-0 bg-black/40" onClick={onClose} aria-hidden="true" />
+      <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={onClose} aria-hidden="true" />
       <div
         role="dialog"
         aria-modal="true"

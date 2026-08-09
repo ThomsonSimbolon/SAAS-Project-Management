@@ -113,6 +113,9 @@ export class TaskModel {
     if (query.title && query.title.$regex) {
       where.title = { contains: String(query.title.$regex), mode: 'insensitive' };
     }
+    if (query.labels) {
+      where.labels = { array_contains: String(query.labels) };
+    }
     return where;
   }
 
@@ -126,13 +129,20 @@ export class TaskModel {
   }
 
   static async findOne(query) {
-    const where = this._buildWhere(query);
+    const { _sort, ...restQuery } = query;
+    const where = this._buildWhere(restQuery);
     let orderBy = undefined;
 
-    // Handle chained .sort() on findOne if needed or query sort
+    if (_sort) {
+      orderBy = Object.entries(_sort).map(([key, value]) => ({
+        [key === '_id' ? 'id' : key]: value === -1 || value === 'desc' ? 'desc' : 'asc',
+      }));
+    }
+
     const doc = await prisma.task.findFirst({
       where,
       include: { assignees: true },
+      orderBy,
     });
     return await formatTask(doc);
   }

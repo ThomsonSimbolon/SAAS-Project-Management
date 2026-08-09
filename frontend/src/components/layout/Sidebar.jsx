@@ -31,6 +31,7 @@ export default function Sidebar({ isOpen, onClose, isCollapsed, onToggleCollapse
   const navigate = useNavigate();
 
   const userRole = organization?.role || 'member';
+  const canCreateProject = ['owner', 'admin', 'project_manager'].includes(userRole);
   const roleConfig = ROLE_BADGES[userRole] || ROLE_BADGES.member;
   const RoleIcon = roleConfig.icon;
 
@@ -151,17 +152,19 @@ export default function Sidebar({ isOpen, onClose, isCollapsed, onToggleCollapse
           {!isCollapsed && (
             <div className="flex items-center justify-between px-2.5 pb-1.5">
               <p className="text-[11px] font-bold uppercase tracking-wider text-text-muted">Daftar Proyek</p>
-              <button
-                type="button"
-                onClick={goToNewProject}
-                className="text-accent hover:text-accent-hover p-0.5 rounded hover:bg-accent/10 transition-colors"
-                title="Tambah Proyek Baru"
-              >
-                <Plus size={16} />
-              </button>
+              {canCreateProject && (
+                <button
+                  type="button"
+                  onClick={goToNewProject}
+                  className="text-accent hover:text-accent-hover p-0.5 rounded hover:bg-accent/10 transition-colors"
+                  title="Tambah Proyek Baru"
+                >
+                  <Plus size={16} />
+                </button>
+              )}
             </div>
           )}
-          {isCollapsed && (
+          {isCollapsed && canCreateProject && (
             <button
               type="button"
               onClick={goToNewProject}
@@ -209,19 +212,21 @@ export default function Sidebar({ isOpen, onClose, isCollapsed, onToggleCollapse
       </nav>
 
       {/* Footer Actions */}
-      <div className="border-t border-border p-3">
-        <button
-          type="button"
-          onClick={goToNewProject}
-          className={`w-full flex items-center justify-center gap-2 rounded-xl bg-accent text-sm font-semibold text-accent-fg hover:bg-accent-hover transition-all shadow-sm shadow-accent/20 ${
-            isCollapsed ? 'px-2 py-2.5' : 'px-3 py-2.5'
-          }`}
-          title={isCollapsed ? 'Project Baru' : undefined}
-        >
-          <Plus size={16} strokeWidth={2.5} />
-          {!isCollapsed && <span>Project Baru</span>}
-        </button>
-      </div>
+      {canCreateProject && (
+        <div className="border-t border-border p-3">
+          <button
+            type="button"
+            onClick={goToNewProject}
+            className={`w-full flex items-center justify-center gap-2 rounded-xl bg-accent text-sm font-semibold text-accent-fg hover:bg-accent-hover transition-all shadow-sm shadow-accent/20 ${
+              isCollapsed ? 'px-2 py-2.5' : 'px-3 py-2.5'
+            }`}
+            title={isCollapsed ? 'Project Baru' : undefined}
+          >
+            <Plus size={16} strokeWidth={2.5} />
+            {!isCollapsed && <span>Project Baru</span>}
+          </button>
+        </div>
+      )}
     </div>
   );
 

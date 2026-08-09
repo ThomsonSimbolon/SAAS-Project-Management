@@ -41,17 +41,18 @@ export default function Dashboard() {
   const { showToast } = useToast();
 
   const userRole = organization?.role || 'member';
+  const canCreateProject = ['owner', 'admin', 'project_manager'].includes(userRole);
   const roleConfig = ROLE_BADGES[userRole] || ROLE_BADGES.member;
   const RoleIcon = roleConfig.icon;
 
   useEffect(() => {
-    if (searchParams.get('new') === '1' && orgId) {
+    if (searchParams.get('new') === '1' && orgId && canCreateProject) {
       setModalOpen(true);
       const next = new URLSearchParams(searchParams);
       next.delete('new');
       setSearchParams(next, { replace: true });
     }
-  }, [searchParams, setSearchParams, orgId]);
+  }, [searchParams, setSearchParams, orgId, canCreateProject]);
 
   function handleCreated(project) {
     setProjects((prev) => [project, ...prev]);
@@ -78,15 +79,17 @@ export default function Dashboard() {
             </p>
           </div>
 
-          <button
-            type="button"
-            disabled={!orgId}
-            onClick={() => setModalOpen(true)}
-            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-semibold rounded-xl bg-accent text-accent-fg hover:bg-accent-hover transition-all shadow-md shadow-accent/20 hover:shadow-lg hover:shadow-accent/30 disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
-          >
-            <Plus size={18} strokeWidth={2.5} />
-            <span>Proyek Baru</span>
-          </button>
+          {canCreateProject && (
+            <button
+              type="button"
+              disabled={!orgId}
+              onClick={() => setModalOpen(true)}
+              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-semibold rounded-xl bg-accent text-accent-fg hover:bg-accent-hover transition-all shadow-md shadow-accent/20 hover:shadow-lg hover:shadow-accent/30 disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
+            >
+              <Plus size={18} strokeWidth={2.5} />
+              <span>Proyek Baru</span>
+            </button>
+          )}
         </div>
 
         {/* Stats Overview Grid */}
@@ -169,16 +172,18 @@ export default function Dashboard() {
             <EmptyState
               icon="📋"
               title="Belum Ada Proyek Aktif"
-              description='Buat proyek pertamamu untuk mulai mengatur tugas dengan papan Kanban interaktif.'
+              description="Halaman ini menampilkan seluruh proyek aktif tempat Anda terdaftar sebagai anggota."
               action={
-                <button
-                  type="button"
-                  onClick={() => setModalOpen(true)}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold rounded-xl bg-accent text-accent-fg hover:bg-accent-hover transition-all shadow-md shadow-accent/20"
-                >
-                  <Plus size={18} />
-                  <span>Buat Proyek Baru</span>
-                </button>
+                canCreateProject ? (
+                  <button
+                    type="button"
+                    onClick={() => setModalOpen(true)}
+                    className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold rounded-xl bg-accent text-accent-fg hover:bg-accent-hover transition-all shadow-md shadow-accent/20"
+                  >
+                    <Plus size={18} />
+                    <span>Buat Proyek Baru</span>
+                  </button>
+                ) : null
               }
             />
           ) : (

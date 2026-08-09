@@ -19,12 +19,6 @@ async function formatBoard(doc) {
     _id: doc.id,
     columns: formattedCols,
     save: async function () {
-      const updated = await prisma.board.update({
-        where: { id: this.id },
-        data: {},
-        include: { columns: { orderBy: { order: 'asc' } } },
-      });
-
       if (this.columns) {
         for (const col of this.columns) {
           if (col._id || col.id) {
@@ -44,6 +38,11 @@ async function formatBoard(doc) {
           }
         }
       }
+
+      const updated = await prisma.board.findUnique({
+        where: { id: this.id },
+        include: { columns: { orderBy: { order: 'asc' } } },
+      });
 
       const formatted = await formatBoard(updated);
       Object.assign(this, formatted);

@@ -12,7 +12,7 @@ import SortableTaskCard from './SortableTaskCard';
  * scoped to just the header, so clicking "..." / renaming / adding a task
  * doesn't fight with column-reorder dragging.
  */
-export default function KanbanColumn({ column, tasks, onOpenTask, onAddTask, onRenameColumn, onDeleteColumn }) {
+export default function KanbanColumn({ column, tasks, onOpenTask, onAddTask, onRenameColumn, onDeleteColumn, canManageColumns = true }) {
   const [isMenuOpen, setMenuOpen] = useState(false);
   const [isRenaming, setRenaming] = useState(false);
   const [nameDraft, setNameDraft] = useState(column.name);
@@ -79,37 +79,39 @@ export default function KanbanColumn({ column, tasks, onOpenTask, onAddTask, onR
           </h3>
         )}
 
-        <div className="relative shrink-0" onPointerDown={(event) => event.stopPropagation()}>
-          <button type="button" onClick={() => setMenuOpen((prev) => !prev)} className="rounded p-1 text-text-muted hover:bg-bg" aria-label="Opsi kolom">
-            ⋯
-          </button>
-          {isMenuOpen && (
-            <div className="absolute right-0 z-10 mt-1 w-40 rounded-md border border-border bg-surface py-1 text-sm shadow-lg">
-              <button
-                type="button"
-                className="block w-full px-3 py-1.5 text-left hover:bg-bg-subtle"
-                onClick={() => {
-                  setRenaming(true);
-                  setMenuOpen(false);
-                }}
-              >
-                Rename
-              </button>
-              {!column.isDefault && (
+        {canManageColumns && (
+          <div className="relative shrink-0" onPointerDown={(event) => event.stopPropagation()}>
+            <button type="button" onClick={() => setMenuOpen((prev) => !prev)} className="rounded p-1 text-text-muted hover:bg-bg" aria-label="Opsi kolom">
+              ⋯
+            </button>
+            {isMenuOpen && (
+              <div className="absolute right-0 z-10 mt-1 w-40 rounded-md border border-border bg-surface py-1 text-sm shadow-lg">
                 <button
                   type="button"
-                  className="block w-full px-3 py-1.5 text-left text-status-danger hover:bg-bg-subtle"
+                  className="block w-full px-3 py-1.5 text-left hover:bg-bg-subtle"
                   onClick={() => {
+                    setRenaming(true);
                     setMenuOpen(false);
-                    onDeleteColumn(column);
                   }}
                 >
-                  Delete
+                  Rename
                 </button>
-              )}
-            </div>
-          )}
-        </div>
+                {!column.isDefault && (
+                  <button
+                    type="button"
+                    className="block w-full px-3 py-1.5 text-left text-status-danger hover:bg-bg-subtle"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      onDeleteColumn(column);
+                    }}
+                  >
+                    Delete
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       <div className="flex-1 space-y-2 overflow-y-auto px-2 pb-2">

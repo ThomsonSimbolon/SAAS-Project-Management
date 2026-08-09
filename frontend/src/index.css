@@ -16,6 +16,7 @@
 }
 
 :root {
+  color-scheme: light;
   /* Neutral palette */
   --color-bg: #ffffff;
   --color-bg-subtle: #f8f8f9;
@@ -43,6 +44,7 @@
 }
 
 .dark {
+  color-scheme: dark;
   --color-bg: #0f1014;
   --color-bg-subtle: #17181d;
   --color-surface: #1b1c22;
@@ -91,7 +93,30 @@ body {
   font-family: var(--font-sans);
   background-color: var(--color-bg);
   color: var(--color-text);
-  color-scheme: light dark;
+}
+
+/* Custom sleek, modern scrollbar for all containers */
+*::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent !important;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--color-text-muted) 30%, transparent) !important;
+  border-radius: 9999px !important;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--color-text-muted) 50%, transparent) !important;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--color-text-muted) 30%, transparent) transparent;
 }
 
 #root {

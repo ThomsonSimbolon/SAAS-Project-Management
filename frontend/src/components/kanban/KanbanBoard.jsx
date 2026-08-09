@@ -56,6 +56,7 @@ export default function KanbanBoard({
   onRenameColumn,
   onDeleteColumn,
   onAddColumn,
+  canManageColumns = true,
 }) {
   const [columnOrder, setColumnOrder] = useState(() => columns.map((column) => column._id));
   const [tasksByColumn, setTasksByColumn] = useState(() => groupByColumn(tasks));
@@ -89,6 +90,7 @@ export default function KanbanBoard({
   function handleDragStart(event) {
     const { active } = event;
     if (active.data.current?.type === 'column') {
+      if (!canManageColumns) return;
       setActiveColumnId(active.id);
       setActiveTask(null);
       return;
@@ -129,6 +131,7 @@ export default function KanbanBoard({
     if (!over) return;
 
     if (active.data.current?.type === 'column') {
+      if (!canManageColumns) return;
       if (active.id === over.id) return;
       const oldIndex = columnOrder.indexOf(active.id);
       const newIndex = columnOrder.indexOf(over.id);
@@ -180,12 +183,13 @@ export default function KanbanBoard({
                 onAddTask={onAddTask}
                 onRenameColumn={onRenameColumn}
                 onDeleteColumn={onDeleteColumn}
+                canManageColumns={canManageColumns}
               />
             );
           })}
         </SortableContext>
 
-        <AddColumnButton onAdd={onAddColumn} />
+        {canManageColumns && <AddColumnButton onAdd={onAddColumn} />}
       </div>
 
       <DragOverlay>

@@ -216,14 +216,16 @@ export default function TaskDetailPanel({
 
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4">
           {isConfirmingArchive ? (
-            <div className="flex flex-wrap items-center gap-2 text-sm">
+            <div className="flex w-full flex-wrap items-center justify-between gap-2 text-sm">
               <span className="text-text-muted">Arsipkan task ini?</span>
-              <Button variant="secondary" className="w-auto" onClick={() => setConfirmingArchive(false)}>
-                Batal
-              </Button>
-              <Button variant="danger" className="w-auto" onClick={() => onArchive(task._id)}>
-                Ya, arsipkan
-              </Button>
+              <div className="flex items-center gap-2">
+                <Button variant="secondary" size="sm" className="w-auto" onClick={() => setConfirmingArchive(false)}>
+                  Batal
+                </Button>
+                <Button variant="danger" size="sm" className="w-auto" onClick={() => onArchive(task._id)}>
+                  Ya, arsipkan
+                </Button>
+              </div>
             </div>
           ) : (
             <button type="button" onClick={() => setConfirmingArchive(true)} className="text-sm font-medium text-status-danger hover:underline">

@@ -1,5 +1,7 @@
 import { z } from 'zod';
+import { v4 as uuidv4 } from 'uuid';
 import * as boardsService from '../services/boards.service.js';
+import sseConnectionManager from '../services/sseConnectionManager.js';
 
 const addColumnSchema = z.object({
   name: z.string().trim().min(1, 'Nama kolom wajib diisi').max(40),
@@ -21,10 +23,21 @@ const reorderColumnsSchema = z.object({
     .min(1, 'columns wajib diisi'),
 });
 
+function broadcastBoardUpdate(projectId, actorId, boardId) {
+  sseConnectionManager.broadcastToProject(
+    projectId,
+    'board.updated',
+    { boardId, eventId: uuidv4() },
+    actorId
+  );
+}
+
 export async function addColumn(req, res, next) {
   try {
     const { name } = addColumnSchema.parse(req.body);
     const board = await boardsService.addColumn({ board: req.board, name });
+
+    broadcastBoardUpdate(req.project._id || req.project.id, req.user.id, board._id);
 
     res.status(200).json({ board });
   } catch (err) {
@@ -42,21 +55,20 @@ export async function updateColumn(req, res, next) {
       order,
     });
 
+    broadcastBoardUpdate(req.project._id || req.project.id, req.user.id, board._id);
+
     res.status(200).json({ board });
   } catch (err) {
     next(err);
   }
 }
 
-/**
- * PATCH /api/boards/:boardId/columns/reorder — closes the PRD §4.2 vs §8 gap
- * (see CLAUDE.md §6b). Body carries the FULL new order for every column on
- * the board in one shot, applied atomically in the service layer.
- */
 export async function reorderColumns(req, res, next) {
   try {
     const { columns } = reorderColumnsSchema.parse(req.body);
     const board = await boardsService.reorderColumns({ board: req.board, columns });
+
+    broadcastBoardUpdate(req.project._id || req.project.id, req.user.id, board._id);
 
     res.status(200).json({ board });
   } catch (err) {
@@ -70,6 +82,8 @@ export async function deleteColumn(req, res, next) {
       board: req.board,
       columnId: req.params.columnId,
     });
+
+    broadcastBoardUpdate(req.project._id || req.project.id, req.user.id, board._id);
 
     res.status(200).json({ board });
   } catch (err) {

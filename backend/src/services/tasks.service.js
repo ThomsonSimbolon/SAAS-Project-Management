@@ -72,9 +72,7 @@ export async function createTask({
     throw new AppError(400, 'COLUMN_NOT_FOUND', 'Kolom tidak ditemukan di board ini');
   }
 
-  const lastTask = await Task.findOne({ projectId, columnId, isArchived: false }).sort({
-    order: -1,
-  });
+  const lastTask = await Task.findOne({ projectId, columnId, isArchived: false, _sort: { order: -1 } });
 
   const { order } = computeOrderBetween(lastTask ? lastTask.order : null, null);
 

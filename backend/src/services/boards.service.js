@@ -1,3 +1,4 @@
+import { prisma } from '../config/db.js';
 import Task from '../models/Task.js';
 import AppError from '../utils/AppError.js';
 
@@ -33,7 +34,7 @@ export async function updateColumn({ board, columnId, name, order }) {
 
   if (order !== undefined) {
     const sorted = [...board.columns].sort((a, b) => a.order - b.order);
-    const fromIndex = sorted.findIndex((col) => col._id.equals(column._id));
+    const fromIndex = sorted.findIndex((col) => col._id.equals ? col._id.equals(column._id) : String(col._id || col.id) === String(column._id || column.id));
     const [moved] = sorted.splice(fromIndex, 1);
     const toIndex = Math.max(0, Math.min(order, sorted.length));
     sorted.splice(toIndex, 0, moved);
@@ -155,8 +156,8 @@ export async function deleteColumn({ board, columnId }) {
     );
   }
 
-  column.deleteOne();
-  await board.save();
+  await prisma.boardColumn.delete({ where: { id: String(columnId) } });
+  board.columns = board.columns.filter((c) => String(c._id || c.id) !== String(columnId));
 
   return board;
 }

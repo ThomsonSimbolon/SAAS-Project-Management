@@ -16,7 +16,7 @@ import * as projectService from '../services/projectService';
 import * as taskService from '../services/taskService';
 import * as boardService from '../services/boardService';
 import * as memberService from '../services/memberService';
-import { getMemberUserId } from '../lib/memberShape';
+import { getMemberUserId, getMemberName, getMemberEmail } from '../lib/memberShape';
 
 const DEFAULT_FILTERS = { assignee: '', priority: '', label: '', dueBefore: '', myTasks: false };
 
@@ -130,15 +130,21 @@ export default function ProjectBoard() {
     const rawMembers = project?.members || project?.memberIds || [];
     return rawMembers
       .map((entry) => {
-        const id = typeof entry === 'string' ? entry : (entry?._id || entry?.id || entry?.userId);
+        const id = typeof entry === 'string' ? entry : (entry?.userId || entry?.user?._id || entry?.user?.id || entry?._id || entry?.id);
         if (!id) return null;
         const orgMember = orgMembersById[id];
-        if (!orgMember) return typeof entry === 'string' ? id : { ...entry, _id: id, id };
+        const resolvedName = (orgMember && getMemberName(orgMember) !== 'Tanpa nama')
+          ? getMemberName(orgMember)
+          : (typeof entry === 'object' ? (entry?.user?.name || entry?.name) : undefined);
+        const resolvedEmail = (orgMember && getMemberEmail(orgMember))
+          ? getMemberEmail(orgMember)
+          : (typeof entry === 'object' ? (entry?.user?.email || entry?.email) : undefined);
+
         return {
           _id: id,
           id: id,
-          name: orgMember.user?.name || orgMember.name,
-          email: orgMember.user?.email || orgMember.email,
+          name: resolvedName || `Member ${id.slice(-4)}`,
+          email: resolvedEmail || '',
         };
       })
       .filter(Boolean);
@@ -147,6 +153,7 @@ export default function ProjectBoard() {
   // This account's role in the org (PRD Fitur 04 §5 table)
   const currentId = user?._id || user?.id;
   const myRole = (currentId ? orgMembersById[currentId]?.role : null) || null;
+  const canManageColumns = ['owner', 'admin', 'project_manager'].includes(myRole);
 
   // Realtime updates for this project (PRD-Fitur-05 §4.1/§4.4): one
   // EventSource for the whole board, multiplexing task/comment/attachment/
@@ -327,6 +334,9 @@ export default function ProjectBoard() {
   // or a reconnect-driven duplicate can never cause a double-update/flicker.
   function handleStreamEvent(type, payload) {
     switch (type) {
+      case 'board.updated':
+        loadBoard().catch(() => {});
+        break;
       case 'task.created':
       case 'task.updated':
         // `task.created` only carries { taskId, projectId, columnId } and
@@ -416,6 +426,7 @@ export default function ProjectBoard() {
             onRenameColumn={handleRenameColumn}
             onDeleteColumn={handleDeleteColumnRequest}
             onAddColumn={handleAddColumn}
+            canManageColumns={canManageColumns}
           />
         )}
       </div>

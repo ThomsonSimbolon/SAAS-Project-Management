@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { UploadCloud, Upload, FileText } from 'lucide-react';
 import Skeleton from '../ui/Skeleton';
 import Alert from '../ui/Alert';
 import ConfirmDialog from '../ui/ConfirmDialog';
@@ -151,12 +152,44 @@ export default function AttachmentSection({ taskId, currentUserId, myRole, strea
         onKeyDown={(event) => {
           if (event.key === 'Enter') inputRef.current?.click();
         }}
-        className={`cursor-pointer rounded-lg border-2 border-dashed p-6 text-center text-sm transition-colors ${
-          isDragOver ? 'border-accent bg-accent/5 text-accent' : 'border-border text-text-muted hover:bg-bg-subtle'
+        className={`group relative flex flex-col items-center justify-center rounded-xl border-2 border-dashed p-6 text-center transition-all cursor-pointer ${
+          isDragOver
+            ? 'border-accent bg-accent/10 shadow-lg shadow-accent/10 scale-[1.01]'
+            : 'border-border bg-bg-subtle/50 hover:border-accent/50 hover:bg-bg-subtle'
         }`}
       >
-        <p>Seret file ke sini, atau klik untuk memilih</p>
-        <p className="mt-1 text-xs">Maks 10MB — gambar, PDF, Word, Excel, ZIP</p>
+        <div className={`mb-3 flex h-12 w-12 items-center justify-center rounded-full transition-transform group-hover:scale-110 ${
+          isDragOver ? 'bg-accent text-accent-fg' : 'bg-accent/10 text-accent'
+        }`}>
+          <UploadCloud size={24} />
+        </div>
+
+        <p className="text-sm font-semibold text-text-heading mb-1">
+          {isDragOver ? 'Lepaskan file di sini untuk mengunggah' : 'Unggah file pendukung task'}
+        </p>
+
+        <p className="text-xs text-text-muted mb-3">
+          Seret & lepas file ke area ini, atau klik tombol di bawah untuk memilih file dari perangkat Anda.
+        </p>
+
+        <div className="flex items-center gap-2 mb-3">
+          <span className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-accent-fg shadow-sm shadow-accent/25 transition-all group-hover:bg-accent-hover">
+            <Upload size={14} />
+            Pilih File dari Perangkat
+          </span>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-center gap-1.5 text-[11px] text-text-muted">
+          <span className="rounded bg-surface border border-border px-1.5 py-0.5 font-medium">Maks 10MB</span>
+          <span>•</span>
+          <span className="rounded bg-surface border border-border px-1.5 py-0.5 font-medium">Gambar</span>
+          <span className="rounded bg-surface border border-border px-1.5 py-0.5 font-medium">PDF</span>
+          <span className="rounded bg-surface border border-border px-1.5 py-0.5 font-medium">Word</span>
+          <span className="rounded bg-surface border border-border px-1.5 py-0.5 font-medium">Excel</span>
+          <span className="rounded bg-surface border border-border px-1.5 py-0.5 font-medium">Markdown (.md)</span>
+          <span className="rounded bg-surface border border-border px-1.5 py-0.5 font-medium">ZIP</span>
+        </div>
+
         <input
           ref={inputRef}
           type="file"

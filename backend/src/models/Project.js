@@ -76,7 +76,7 @@ export class ProjectQuery {
 
       const docs = await prisma.project.findMany({
         where: this._where,
-        include: { members: true },
+        include: { members: { include: { user: true } } },
         orderBy,
         skip: this._skip ?? undefined,
         take: this._limit ?? undefined,
@@ -113,7 +113,7 @@ export class ProjectModel {
     if (!id) return null;
     const doc = await prisma.project.findUnique({
       where: { id: String(id) },
-      include: { members: true },
+      include: { members: { include: { user: true } } },
     });
     return await formatProject(doc);
   }
@@ -122,7 +122,7 @@ export class ProjectModel {
     const where = this._buildWhere(query);
     const doc = await prisma.project.findFirst({
       where,
-      include: { members: true },
+      include: { members: { include: { user: true } } },
     });
     return await formatProject(doc);
   }
@@ -152,7 +152,7 @@ export class ProjectModel {
           create: data.memberIds.map((uId) => ({ userId: String(uId) })),
         } : undefined,
       },
-      include: { members: true },
+      include: { members: { include: { user: true } } },
     });
     return await formatProject(doc);
   }
@@ -183,7 +183,7 @@ export class ProjectModel {
     const doc = await prisma.project.update({
       where: { id: String(id) },
       data,
-      include: { members: true },
+      include: { members: { include: { user: true } } },
     });
     return await formatProject(doc);
   }

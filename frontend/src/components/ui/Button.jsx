@@ -9,22 +9,32 @@ const VARIANT_CLASSES = {
   danger: 'bg-status-danger text-white hover:opacity-90',
 };
 
+const SIZE_CLASSES = {
+  sm: 'px-3 py-1.5 text-xs',
+  md: 'px-4 py-2 text-sm',
+  lg: 'px-5 py-2.5 text-sm font-semibold',
+};
+
 /**
  * Base button used across all auth pages. Keeps a single visual language
  * (radius, focus ring, disabled state) instead of ad-hoc classes per page —
  * see docs/PRD-SaaS-Project-Management.md §11 ("konsistensi komponen").
  */
 const Button = forwardRef(function Button(
-  { variant = 'primary', className = '', isLoading = false, disabled, children, type = 'button', ...props },
+  { variant = 'primary', size = 'md', className = '', isLoading = false, disabled, children, type = 'button', ...props },
   ref
 ) {
+  const hasWidthOverride = /\bw-(auto|full|fit|max|min|\d+)\b/.test(className);
+  const widthClass = hasWidthOverride ? '' : 'w-full';
+  const sizeClass = SIZE_CLASSES[size] || SIZE_CLASSES.md;
+
   return (
     <button
       ref={ref}
       type={type}
       disabled={disabled || isLoading}
       aria-busy={isLoading || undefined}
-      className={`inline-flex w-full items-center justify-center gap-2 rounded-md px-4 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg disabled:cursor-not-allowed disabled:opacity-60 ${VARIANT_CLASSES[variant]} ${className}`}
+      className={`inline-flex items-center justify-center gap-2 rounded-md font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg disabled:cursor-not-allowed disabled:opacity-60 ${sizeClass} ${VARIANT_CLASSES[variant]} ${widthClass} ${className}`}
       {...props}
     >
       {isLoading && (
