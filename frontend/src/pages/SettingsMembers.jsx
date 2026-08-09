@@ -124,7 +124,7 @@ export default function SettingsMembers() {
   if (isResolvingOrg) {
     return (
       <AppShell>
-        <div className="mx-auto w-full max-w-3xl flex-1 space-y-4 px-4 py-8 sm:px-6">
+        <div className="w-full flex-1 space-y-4 px-4 py-8 sm:px-6 lg:px-8">
           <Skeleton className="h-6 w-40" />
           <Skeleton className="h-40 w-full" />
         </div>
@@ -138,7 +138,7 @@ export default function SettingsMembers() {
     // redirect/navigation completes.
     return (
       <AppShell>
-        <div className="mx-auto w-full max-w-3xl flex-1 space-y-4 px-4 py-8 sm:px-6">
+        <div className="w-full flex-1 space-y-4 px-4 py-8 sm:px-6 lg:px-8">
           <Skeleton className="h-6 w-40" />
           <Skeleton className="h-40 w-full" />
         </div>
@@ -153,7 +153,7 @@ export default function SettingsMembers() {
 
   return (
     <AppShell>
-      <div className="mx-auto w-full max-w-3xl flex-1 space-y-6 px-4 py-8 sm:px-6">
+      <div className="w-full flex-1 space-y-6 px-4 py-8 sm:px-6 lg:px-8">
         <div>
           <h1 className="text-xl font-semibold text-text-heading">Settings</h1>
           <p className="text-sm text-text-muted">
