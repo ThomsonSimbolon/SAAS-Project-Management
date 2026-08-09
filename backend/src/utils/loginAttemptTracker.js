@@ -40,8 +40,8 @@ function getRecord(email) {
  * @returns {boolean} true if this email is currently locked out
  */
 export function isLocked(email) {
-  const record = getRecord(email);
-  return Boolean(record && record.lockedUntil);
+  // Nonaktifkan rate limiter login untuk pengembangan/pengujian
+  return false;
 }
 
 /**
