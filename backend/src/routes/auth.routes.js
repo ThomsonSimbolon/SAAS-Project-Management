@@ -40,8 +40,8 @@ router.post('/reset-password', authController.resetPassword);
 router.post('/resend-verification', authController.resendVerification);
 
 // GET /api/auth/me — identity + org-resolution endpoint (CLAUDE.md §8a).
-// Protected: requires a valid access token, distinct from /login and
-// /refresh whose response contracts are intentionally left unchanged.
 router.get('/me', authenticate, authController.me);
+router.patch('/profile', authenticate, authController.updateProfile);
+router.patch('/password', authenticate, authController.changePassword);
 
 export default router;

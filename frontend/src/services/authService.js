@@ -139,3 +139,21 @@ export async function resendVerificationEmail(email) {
   const { data } = await apiClient.post('/api/auth/resend-verification', { email });
   return data;
 }
+
+/**
+ * PATCH /api/auth/profile
+ * Body: { name }
+ */
+export async function updateProfile({ name }) {
+  const { data } = await apiClient.patch('/api/auth/profile', { name });
+  return data;
+}
+
+/**
+ * PATCH /api/auth/password
+ * Body: { currentPassword, newPassword }
+ */
+export async function changePassword({ currentPassword, newPassword }) {
+  const { data } = await apiClient.patch('/api/auth/password', { currentPassword, newPassword });
+  return data;
+}

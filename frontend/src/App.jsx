@@ -10,6 +10,7 @@ import CreateOrganization from './pages/CreateOrganization';
 import Dashboard from './pages/Dashboard';
 import ProjectBoard from './pages/ProjectBoard';
 import SettingsMembers from './pages/SettingsMembers';
+import SettingsProfile from './pages/SettingsProfile';
 import AcceptInvitation from './pages/AcceptInvitation';
 
 function NotFound() {
@@ -65,6 +66,14 @@ function App() {
         element={
           <ProtectedRoute>
             <SettingsMembers />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/settings/profile"
+        element={
+          <ProtectedRoute>
+            <SettingsProfile />
           </ProtectedRoute>
         }
       />

@@ -164,3 +164,32 @@ export async function resendVerification(req, res, next) {
     next(err);
   }
 }
+
+const updateProfileSchema = z.object({
+  name: z.string().trim().min(1, 'Nama wajib diisi').max(100),
+});
+
+const changePasswordSchema = z.object({
+  currentPassword: z.string().min(1, 'Password saat ini wajib diisi'),
+  newPassword: z.string().min(8, 'Password baru minimal 8 karakter'),
+});
+
+export async function updateProfile(req, res, next) {
+  try {
+    const { name } = updateProfileSchema.parse(req.body);
+    const user = await authService.updateProfile({ userId: req.user.id, name });
+    res.status(200).json({ user });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function changePassword(req, res, next) {
+  try {
+    const { currentPassword, newPassword } = changePasswordSchema.parse(req.body);
+    await authService.changePassword({ userId: req.user.id, currentPassword, newPassword });
+    res.status(200).json({ success: true, message: 'Password berhasil diperbarui' });
+  } catch (err) {
+    next(err);
+  }
+}

@@ -336,3 +336,41 @@ export async function resetPassword({ token, newPassword }) {
     { revokedAt: new Date() }
   );
 }
+
+/**
+ * Updates user profile name.
+ * @param {{ userId: string, name: string }} params
+ */
+export async function updateProfile({ userId, name }) {
+  const user = await User.findById(userId);
+  if (!user) {
+    throw new AppError(404, 'USER_NOT_FOUND', 'User tidak ditemukan');
+  }
+
+  user.name = name.trim();
+  await user.save();
+
+  return formatUserResponse(user);
+}
+
+/**
+ * Changes user password with current password verification.
+ * @param {{ userId: string, currentPassword: string, newPassword: string }} params
+ */
+export async function changePassword({ userId, currentPassword, newPassword }) {
+  const user = await User.findById(userId);
+  if (!user) {
+    throw new AppError(404, 'USER_NOT_FOUND', 'User tidak ditemukan');
+  }
+
+  const matches = await bcrypt.compare(currentPassword, user.passwordHash);
+  if (!matches) {
+    throw new AppError(401, 'INVALID_CURRENT_PASSWORD', 'Password saat ini tidak sesuai');
+  }
+
+  const passwordHash = await bcrypt.hash(newPassword, BCRYPT_COST);
+  user.passwordHash = passwordHash;
+  await user.save();
+
+  return { success: true };
+}

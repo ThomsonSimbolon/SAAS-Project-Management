@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Search, Menu, LogOut, Settings, Building, ShieldCheck } from 'lucide-react';
+import { Search, Menu, LogOut, Settings, Building, ShieldCheck, User, Sun, Moon } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
+import { useTheme } from '../../hooks/useTheme';
 import { Avatar } from '../ui/Avatar';
 import NotificationBell from '../notification/NotificationBell';
 
 export default function TopBar({ onOpenSidebar }) {
   const { user, organization, logout } = useAuth();
+  const { isDark, toggleTheme } = useTheme();
   const [isMenuOpen, setMenuOpen] = useState(false);
 
   const userRole = organization?.role || 'member';
@@ -46,6 +48,16 @@ export default function TopBar({ onOpenSidebar }) {
           </div>
         )}
 
+        {/* Theme Switcher Toggle */}
+        <button
+          type="button"
+          onClick={toggleTheme}
+          title={isDark ? 'Beralih ke Mode Terang' : 'Beralih ke Mode Gelap'}
+          className="p-2 rounded-xl text-text-muted hover:text-text hover:bg-bg-subtle transition-all border border-transparent hover:border-border shrink-0"
+        >
+          {isDark ? <Sun size={18} className="text-amber-400" /> : <Moon size={18} />}
+        </button>
+
         {/* Notifications Dropdown */}
         <NotificationBell />
 
@@ -76,6 +88,15 @@ export default function TopBar({ onOpenSidebar }) {
 
                 {/* Dropdown Menu Items */}
                 <div className="space-y-0.5">
+                  <Link
+                    to="/settings/profile"
+                    onClick={() => setMenuOpen(false)}
+                    className="flex items-center gap-2 w-full px-3 py-2 text-sm text-text hover:bg-bg-subtle rounded-xl transition-colors font-medium"
+                  >
+                    <User size={16} className="text-text-muted" />
+                    <span>Profil Saya</span>
+                  </Link>
+
                   <Link
                     to="/settings/members"
                     onClick={() => setMenuOpen(false)}
