@@ -1,0 +1,834 @@
+@import 'tailwindcss';
+
+/*
+ * Dark-mode-ready design tokens (see docs/PRD-SaaS-Project-Management.md, section 11).
+ * - Neutral palette (gray/white) as the base
+ * - Single accent color for CTA/highlights
+ * - Status colors (green=done, yellow=in progress, red=overdue) consistent everywhere
+ *
+ * Class-based dark mode: toggle by adding/removing the `.dark` class on <html>,
+ * so a future theme switcher doesn't require re-architecting this file.
+ */
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: 'Inter', system-ui, 'Segoe UI', Roboto, sans-serif;
+}
+
+:root {
+  /* Neutral palette */
+  --color-bg: #ffffff;
+  --color-bg-subtle: #f8f8f9;
+  --color-surface: #ffffff;
+  --color-border: #e5e4e7;
+  --color-text: #3f3f46;
+  --color-text-muted: #71717a;
+  --color-text-heading: #09090b;
+
+  /* Accent (brand) */
+  --color-accent: #6366f1;
+  --color-accent-hover: #4f46e5;
+  --color-accent-fg: #ffffff;
+
+  /* Status colors */
+  --color-status-success: #16a34a;
+  --color-status-warning: #ca8a04;
+  --color-status-danger: #dc2626;
+
+  /* Task priority scale (Kanban cards, PRD Fitur 02 §11 "badge priority warna solid") */
+  --color-priority-low: #71717a;
+  --color-priority-medium: #2563eb;
+  --color-priority-high: #ea580c;
+  --color-priority-urgent: #dc2626;
+}
+
+.dark {
+  --color-bg: #0f1014;
+  --color-bg-subtle: #17181d;
+  --color-surface: #1b1c22;
+  --color-border: #2e303a;
+  --color-text: #d4d4d8;
+  --color-text-muted: #9ca3af;
+  --color-text-heading: #f4f4f5;
+
+  --color-accent: #818cf8;
+  --color-accent-hover: #a5b4fc;
+  --color-accent-fg: #0f1014;
+
+  --color-status-success: #4ade80;
+  --color-status-warning: #facc15;
+  --color-status-danger: #f87171;
+
+  --color-priority-low: #a1a1aa;
+  --color-priority-medium: #60a5fa;
+  --color-priority-high: #fb923c;
+  --color-priority-urgent: #f87171;
+}
+
+/* Expose CSS variables as Tailwind utilities, e.g. bg-bg, text-text, border-border */
+@theme inline {
+  --color-bg: var(--color-bg);
+  --color-bg-subtle: var(--color-bg-subtle);
+  --color-surface: var(--color-surface);
+  --color-border: var(--color-border);
+  --color-text: var(--color-text);
+  --color-text-muted: var(--color-text-muted);
+  --color-text-heading: var(--color-text-heading);
+  --color-accent: var(--color-accent);
+  --color-accent-hover: var(--color-accent-hover);
+  --color-accent-fg: var(--color-accent-fg);
+  --color-status-success: var(--color-status-success);
+  --color-status-warning: var(--color-status-warning);
+  --color-status-danger: var(--color-status-danger);
+  --color-priority-low: var(--color-priority-low);
+  --color-priority-medium: var(--color-priority-medium);
+  --color-priority-high: var(--color-priority-high);
+  --color-priority-urgent: var(--color-priority-urgent);
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  background-color: var(--color-bg);
+  color: var(--color-text);
+  color-scheme: light dark;
+}
+
+#root {
+  min-height: 100svh;
+}
+
+/* ============================================================
+   AUTH LAYOUT — Premium Split-Screen Design
+   Warna 100% dari design tokens existing.
+   Tidak ada animasi dekoratif / bergerak.
+   ============================================================ */
+
+.auth-layout {
+  display: flex;
+  min-height: 100svh;
+}
+
+/* ---- Panel Kiri: Branding ---- */
+.auth-brand-panel {
+  display: none;
+  position: relative;
+  flex: 0 0 45%;
+  overflow: hidden;
+  background: linear-gradient(135deg, var(--color-accent) 0%, color-mix(in srgb, var(--color-accent-hover) 85%, #1e1b4b) 100%);
+  padding: 3rem;
+}
+
+@media (min-width: 1024px) {
+  .auth-brand-panel {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+}
+
+.auth-brand-content {
+  position: relative;
+  z-index: 1;
+  max-width: 420px;
+  width: 100%;
+}
+
+/* Logo di panel kiri */
+.auth-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 2.5rem;
+  text-decoration: none;
+}
+
+.auth-logo-icon {
+  width: 44px;
+  height: 44px;
+  background: color-mix(in srgb, var(--color-accent-fg) 18%, transparent);
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid color-mix(in srgb, var(--color-accent-fg) 25%, transparent);
+  flex-shrink: 0;
+  color: var(--color-accent-fg);
+}
+
+.auth-logo-text {
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--color-accent-fg);
+}
+
+.auth-brand-headline {
+  margin-bottom: 0.875rem;
+}
+
+.auth-brand-headline h2 {
+  margin: 0;
+  font-size: 2rem;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+  color: var(--color-accent-fg);
+}
+
+/* Teks highlight — gunakan --color-status-warning agar konsisten dengan design tokens */
+.auth-brand-highlight {
+  color: var(--color-status-warning);
+}
+
+.auth-brand-desc {
+  font-size: 0.9375rem;
+  line-height: 1.65;
+  color: color-mix(in srgb, var(--color-accent-fg) 75%, transparent);
+  margin: 0 0 2rem 0;
+}
+
+.auth-feature-list {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 2.25rem 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+}
+
+.auth-feature-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.9375rem;
+  color: color-mix(in srgb, var(--color-accent-fg) 90%, transparent);
+}
+
+.auth-feature-icon {
+  font-size: 1rem;
+  width: 34px;
+  height: 34px;
+  background: color-mix(in srgb, var(--color-accent-fg) 12%, transparent);
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border: 1px solid color-mix(in srgb, var(--color-accent-fg) 16%, transparent);
+}
+
+/* Mini Task Card Mockup — Glassmorphism */
+.auth-mini-card {
+  background: color-mix(in srgb, var(--color-accent-fg) 10%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid color-mix(in srgb, var(--color-accent-fg) 20%, transparent);
+  border-radius: 16px;
+  padding: 1.125rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.12);
+}
+
+.auth-mini-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.auth-mini-badge {
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.25rem 0.625rem;
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--color-accent-fg) 15%, transparent);
+  color: var(--color-accent-fg);
+}
+
+.auth-mini-status {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #ffffff;
+  background: rgba(34, 197, 94, 0.25);
+  border: 1px solid rgba(74, 222, 128, 0.4);
+  padding: 0.2rem 0.5rem;
+  border-radius: 6px;
+}
+
+.auth-mini-card-title {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--color-accent-fg);
+  line-height: 1.35;
+}
+
+.auth-mini-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 0.25rem;
+}
+
+.auth-mini-avatars {
+  display: flex;
+  align-items: center;
+}
+
+.auth-avatar {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--color-accent);
+  color: var(--color-accent-fg);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid rgba(255, 255, 255, 0.4);
+}
+
+.auth-avatar-2 {
+  background: var(--color-status-warning);
+  margin-left: -8px;
+}
+
+.auth-mini-progress-wrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.25rem;
+  flex: 1;
+}
+
+.auth-mini-progress-text {
+  font-size: 0.6875rem;
+  color: color-mix(in srgb, var(--color-accent-fg) 80%, transparent);
+  font-weight: 600;
+}
+
+.auth-mini-progress {
+  width: 100%;
+  max-width: 100px;
+  height: 5px;
+  background: color-mix(in srgb, var(--color-accent-fg) 20%, transparent);
+  border-radius: 9999px;
+  overflow: hidden;
+}
+
+.auth-mini-progress-bar {
+  height: 100%;
+  width: 100%;
+  background: var(--color-status-success);
+  border-radius: 9999px;
+}
+
+/* Blob dekoratif */
+.auth-blob {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(90px);
+  opacity: 0.22;
+  pointer-events: none;
+  background: var(--color-accent-fg);
+}
+
+.auth-blob-1 {
+  width: 320px;
+  height: 320px;
+  top: -100px;
+  right: -100px;
+}
+
+.auth-blob-2 {
+  width: 240px;
+  height: 240px;
+  bottom: -80px;
+  left: -80px;
+}
+
+/* ---- Panel Kanan: Form ---- */
+.auth-form-panel {
+  flex: 1;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-left: 1px solid var(--color-border);
+  background-color: var(--color-bg);
+  overflow-y: auto;
+  min-width: 0;
+  padding: 4rem 0 2rem 0;
+}
+
+.auth-top-bar {
+  position: absolute;
+  top: 1.5rem;
+  left: 2rem;
+  right: 2rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.auth-back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--color-text-muted);
+  text-decoration: none;
+  padding: 0.5rem 0.875rem;
+  border-radius: 8px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  transition: all 0.15s ease;
+}
+
+.auth-back-link:hover {
+  color: var(--color-text-heading);
+  background: var(--color-bg-subtle);
+  border-color: color-mix(in srgb, var(--color-text-muted) 30%, transparent);
+}
+
+@media (max-width: 640px) {
+  .auth-form-panel {
+    border-left: none;
+  }
+}
+
+/* Logo hanya tampil di mobile (panel kiri tersembunyi) */
+.auth-mobile-logo {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  text-decoration: none;
+  color: var(--color-text-heading);
+  font-weight: 700;
+  font-size: 1.1rem;
+  letter-spacing: -0.025em;
+  margin-bottom: 2rem;
+}
+
+.auth-mobile-logo-icon {
+  width: 34px;
+  height: 34px;
+  background: var(--color-accent);
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+@media (min-width: 1024px) {
+  .auth-mobile-logo {
+    display: none;
+  }
+}
+
+/* Form box — diberi max-width dan padding simetris agar benar-benar center */
+.auth-form-box {
+  width: 100%;
+  max-width: 480px;
+  padding: 0 2rem;
+  box-sizing: border-box;
+}
+
+@media (min-width: 1280px) {
+  .auth-form-box {
+    max-width: 520px;
+    padding: 0 2.5rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .auth-form-box {
+    padding: 0 1.25rem;
+  }
+}
+
+.auth-form-header {
+  margin-bottom: 2rem;
+}
+
+.auth-form-title {
+  font-size: 1.75rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: var(--color-text-heading);
+  margin: 0 0 0.375rem 0;
+  line-height: 1.2;
+}
+
+/* Penting: set color eksplisit agar tidak mewarisi warna accent dari parent */
+.auth-form-subtitle {
+  font-size: 0.9375rem;
+  color: var(--color-text-muted) !important;
+  margin: 0;
+  line-height: 1.5;
+  text-decoration: none !important;
+  font-weight: 400;
+}
+
+/* Footer "sudah punya akun?" */
+.auth-form-footer {
+  margin-top: 1.5rem;
+  text-align: center;
+  font-size: 0.875rem;
+  color: var(--color-text-muted);
+}
+
+.auth-footer-link {
+  color: var(--color-accent);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.auth-footer-link:hover {
+  color: var(--color-accent-hover);
+  text-decoration: underline;
+}
+
+/* ---- Form & Fields ---- */
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.auth-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.auth-label {
+  display: block;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--color-text-heading);
+}
+
+.auth-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.auth-label-link {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--color-accent);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.auth-label-link:hover {
+  color: var(--color-accent-hover);
+  text-decoration: underline;
+}
+
+.auth-input-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+/* Ikon kiri input — warna menggunakan --color-text-muted */
+.auth-input-icon {
+  position: absolute;
+  left: 0.875rem;
+  color: var(--color-text-muted);
+  display: flex;
+  align-items: center;
+  pointer-events: none;
+  z-index: 1;
+}
+
+/*
+ * Input — semua warna dari design tokens:
+ * background: --color-surface (#ffffff / dark: #1b1c22)
+ * border:     --color-border (#e5e4e7 / dark: #2e303a)
+ * text:       --color-text (#3f3f46 / dark: #d4d4d8)
+ */
+.auth-input {
+  width: 100%;
+  height: 46px;
+  border-radius: 10px;
+  border: 1.5px solid var(--color-border);
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  font-size: 0.9375rem;
+  font-family: inherit;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  outline: none;
+  box-sizing: border-box;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.auth-input::placeholder {
+  color: var(--color-text-muted);
+  opacity: 0.65;
+}
+
+/* Override Chrome autofill background grey */
+.auth-input:-webkit-autofill,
+.auth-input:-webkit-autofill:hover,
+.auth-input:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 1000px var(--color-surface) inset !important;
+  -webkit-text-fill-color: var(--color-text) !important;
+  border-color: var(--color-border);
+}
+
+.auth-input-icon-left {
+  padding: 0 0.875rem 0 2.75rem;
+}
+
+.auth-input-icon-both {
+  padding: 0 3rem 0 2.75rem;
+}
+
+.auth-input:hover:not(:focus):not(.auth-input-error) {
+  border-color: color-mix(in srgb, var(--color-text-muted) 35%, transparent);
+}
+
+.auth-input:focus {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-accent) 15%, transparent);
+}
+
+/* Error state: border merah dari --color-status-danger */
+.auth-input-error {
+  border-color: var(--color-status-danger) !important;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-status-danger) 12%, transparent) !important;
+}
+
+/* Valid state: border hijau dari --color-status-success */
+.auth-input-valid {
+  border-color: var(--color-status-success) !important;
+}
+
+.auth-input-readonly {
+  background-color: var(--color-bg-subtle);
+  cursor: default;
+  color: var(--color-text-muted);
+}
+
+/* Tombol toggle show/hide password */
+.auth-toggle-password {
+  position: absolute;
+  right: 0.875rem;
+  color: var(--color-text-muted);
+  background: none;
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  padding: 0;
+  transition: color 0.15s;
+  z-index: 1;
+}
+
+.auth-toggle-password:hover {
+  color: var(--color-text);
+}
+
+/* Pesan error field — tanpa animasi shake */
+.auth-field-error {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 0.8125rem;
+  color: var(--color-status-danger);
+  margin: 0;
+}
+
+/* Banner error server — tanpa animasi */
+.auth-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.625rem;
+  padding: 0.875rem 1rem;
+  border-radius: 8px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.45;
+  border: 1.5px solid;
+}
+
+.auth-alert svg {
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+/* Menggunakan --color-status-danger dan --color-surface */
+.auth-alert-danger {
+  background-color: color-mix(in srgb, var(--color-status-danger) 7%, var(--color-surface));
+  border-color: color-mix(in srgb, var(--color-status-danger) 30%, transparent);
+  color: var(--color-status-danger);
+}
+
+/* Password strength meter */
+.auth-strength-meter {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.375rem;
+}
+
+.auth-strength-bars {
+  display: flex;
+  gap: 4px;
+  flex: 1;
+}
+
+.auth-strength-bar {
+  height: 4px;
+  flex: 1;
+  border-radius: 2px;
+  background-color: var(--color-border);
+  transition: background-color 0.2s;
+}
+
+.auth-strength-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  min-width: 72px;
+  text-align: right;
+  transition: color 0.2s;
+}
+
+/* Keterangan Terms */
+.auth-terms {
+  font-size: 0.8125rem;
+  color: var(--color-text-muted);
+  margin: 0;
+  line-height: 1.55;
+}
+
+.auth-terms-link {
+  color: var(--color-accent);
+  cursor: pointer;
+  font-weight: 500;
+}
+
+.auth-terms-link:hover {
+  text-decoration: underline;
+}
+
+/* Tombol submit */
+.auth-submit-btn {
+  width: 100%;
+  height: 48px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border: none;
+  border-radius: 10px;
+  background-color: var(--color-accent);
+  color: var(--color-accent-fg);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  font-family: inherit;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--color-accent) 25%, transparent);
+  margin-top: 0.25rem;
+}
+
+.auth-submit-btn:hover:not(:disabled) {
+  background-color: var(--color-accent-hover);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--color-accent) 35%, transparent);
+}
+
+.auth-submit-btn:active:not(:disabled) {
+  transform: translateY(0);
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--color-accent) 25%, transparent);
+}
+
+.auth-submit-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Spinner — fungsional, bukan dekoratif (menunjukkan loading state) */
+.auth-spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid color-mix(in srgb, var(--color-accent-fg) 30%, transparent);
+  border-top-color: var(--color-accent-fg);
+  border-radius: 50%;
+  animation: auth-spin 0.7s linear infinite;
+  flex-shrink: 0;
+}
+
+@keyframes auth-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Success state setelah register berhasil */
+.auth-success-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 1.25rem;
+  padding: 0.5rem 0;
+}
+
+.auth-success-icon {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--color-accent) 10%, var(--color-surface));
+  border: 1.5px solid color-mix(in srgb, var(--color-accent) 20%, transparent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-accent);
+}
+
+.auth-success-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.auth-success-text p {
+  margin: 0;
+  font-size: 0.9375rem;
+  color: var(--color-text-muted);
+}
+
+.auth-success-text strong {
+  font-size: 1rem;
+  color: var(--color-text-heading);
+  word-break: break-all;
+}
+
+.auth-success-hint {
+  font-size: 0.875rem !important;
+  color: var(--color-text-muted);
+  line-height: 1.5;
+}
+
+.auth-success-invite {
+  font-size: 0.875rem;
+  color: var(--color-text-muted);
+  margin: 0;
+}

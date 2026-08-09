@@ -1,0 +1,434 @@
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum UserStatus {
+  active
+  suspended
+}
+
+enum OrgPlan {
+  free
+  pro
+}
+
+enum OrgMemberRole {
+  owner
+  admin
+  project_manager
+  member
+}
+
+enum OrgMemberStatus {
+  active
+  invited
+  removed
+}
+
+enum InvitationRole {
+  admin
+  project_manager
+  member
+}
+
+enum InvitationStatus {
+  pending
+  accepted
+  expired
+  revoked
+}
+
+enum ProjectStatus {
+  active
+  archived
+}
+
+enum TaskPriority {
+  low
+  medium
+  high
+  urgent
+}
+
+enum NotificationType {
+  comment_mention       @map("comment.mention")
+  task_assigned         @map("task.assigned")
+  task_due_soon         @map("task.due_soon")
+  member_joined         @map("member.joined")
+  invitation_accept_failed @map("invitation.accept_failed")
+  ownership_transferred  @map("ownership.transferred")
+}
+
+enum ActivityAction {
+  project_created       @map("project.created")
+  task_created          @map("task.created")
+  task_moved            @map("task.moved")
+  task_assigned         @map("task.assigned")
+  task_updated          @map("task.updated")
+  task_archived         @map("task.archived")
+  comment_created       @map("comment.created")
+  comment_updated       @map("comment.updated")
+  comment_deleted       @map("comment.deleted")
+  attachment_added      @map("attachment.added")
+  attachment_removed    @map("attachment.removed")
+}
+
+model User {
+  id                  String                   @id @default(uuid())
+  name                String
+  email               String                   @unique
+  passwordHash        String
+  avatarUrl           String?
+  emailVerifiedAt     DateTime?
+  status              UserStatus               @default(active)
+  createdAt           DateTime                 @default(now())
+  updatedAt           DateTime                 @updatedAt
+
+  ownedOrganizations  Organization[]           @relation("OrgOwner")
+  memberships         OrganizationMember[]
+  sentInvitations     OrganizationInvitation[] @relation("Inviter")
+  createdProjects     Project[]                @relation("ProjectCreator")
+  projectMemberships  ProjectMember[]
+  assignedTasks       TaskAssignee[]
+  createdTasks        Task[]                   @relation("TaskCreator")
+  comments            Comment[]                @relation("CommentAuthor")
+  commentMentions     CommentMention[]
+  attachments         Attachment[]             @relation("Uploader")
+  notifications       Notification[]           @relation("NotificationUser")
+  actedNotifications  Notification[]           @relation("NotificationActor")
+  activityLogs        ActivityLog[]            @relation("Actor")
+  refreshTokens       RefreshToken[]
+  emailTokens         EmailVerificationToken[]
+  passwordResetTokens PasswordResetToken[]
+  outgoingTransfers   OwnershipTransferLog[]   @relation("FromUser")
+  incomingTransfers   OwnershipTransferLog[]   @relation("ToUser")
+
+  @@map("users")
+}
+
+model Organization {
+  id                 String                   @id @default(uuid())
+  name               String
+  slug               String                   @unique
+  ownerId            String
+  plan               OrgPlan                  @default(free)
+  maxProjects        Int                      @default(3)
+  maxMembers         Int                      @default(5)
+  storageMb          Int                      @default(500)
+  createdAt          DateTime                 @default(now())
+  updatedAt          DateTime                 @updatedAt
+
+  owner              User                     @relation("OrgOwner", fields: [ownerId], references: [id])
+  members            OrganizationMember[]
+  invitations        OrganizationInvitation[]
+  projects           Project[]
+  ownershipTransfers OwnershipTransferLog[]
+
+  @@map("organizations")
+}
+
+model OrganizationMember {
+  id           String          @id @default(uuid())
+  orgId        String
+  userId       String
+  role         OrgMemberRole
+  status       OrgMemberStatus @default(active)
+  invitedAt    DateTime?
+  joinedAt     DateTime        @default(now())
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+
+  organization Organization    @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  user         User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([orgId, userId])
+  @@index([orgId])
+  @@index([userId])
+  @@map("organization_members")
+}
+
+model OrganizationInvitation {
+  id           String           @id @default(uuid())
+  orgId        String
+  email        String
+  role         InvitationRole
+  invitedBy    String
+  token        String           @unique
+  status       InvitationStatus @default(pending)
+  expiresAt    DateTime
+  acceptedAt   DateTime?
+  createdAt    DateTime         @default(now())
+
+  organization Organization     @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  inviter      User             @relation("Inviter", fields: [invitedBy], references: [id])
+
+  @@index([orgId, email, status])
+  @@index([orgId])
+  @@index([email])
+  @@index([status])
+  @@map("organization_invitations")
+}
+
+model OwnershipTransferLog {
+  id            String       @id @default(uuid())
+  orgId         String
+  fromUserId    String
+  toUserId      String
+  transferredAt DateTime     @default(now())
+
+  organization  Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  fromUser      User         @relation("FromUser", fields: [fromUserId], references: [id])
+  toUser        User         @relation("ToUser", fields: [toUserId], references: [id])
+
+  @@index([orgId])
+  @@map("ownership_transfer_logs")
+}
+
+model PasswordResetToken {
+  id        String    @id @default(uuid())
+  userId    String
+  token     String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("password_reset_tokens")
+}
+
+model EmailVerificationToken {
+  id        String    @id @default(uuid())
+  userId    String
+  token     String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("email_verification_tokens")
+}
+
+model RefreshToken {
+  id        String    @id @default(uuid())
+  userId    String
+  tokenHash String
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([tokenHash])
+  @@map("refresh_tokens")
+}
+
+model Project {
+  id           String          @id @default(uuid())
+  orgId        String
+  name         String
+  description  String          @default("")
+  status       ProjectStatus   @default(active)
+  deadline     DateTime?
+  createdBy    String
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+
+  organization Organization    @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  creator      User            @relation("ProjectCreator", fields: [createdBy], references: [id])
+  members      ProjectMember[]
+  board        Board?
+  tasks        Task[]
+  comments     Comment[]
+  attachments  Attachment[]
+  activityLogs ActivityLog[]
+
+  @@index([orgId, status])
+  @@index([orgId])
+  @@map("projects")
+}
+
+model ProjectMember {
+  id        String   @id @default(uuid())
+  projectId String
+  userId    String
+  createdAt DateTime @default(now())
+
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, userId])
+  @@map("project_members")
+}
+
+model Board {
+  id        String        @id @default(uuid())
+  projectId String        @unique
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  project   Project       @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  columns   BoardColumn[]
+  tasks     Task[]
+
+  @@map("boards")
+}
+
+model BoardColumn {
+  id        String   @id @default(uuid())
+  boardId   String
+  name      String
+  order     Float
+  isDefault Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  board     Board    @relation(fields: [boardId], references: [id], onDelete: Cascade)
+  tasks     Task[]
+
+  @@map("board_columns")
+}
+
+model Task {
+  id          String         @id @default(uuid())
+  projectId   String
+  boardId     String
+  columnId    String
+  title       String
+  description String         @default("")
+  priority    TaskPriority   @default(medium)
+  labels      Json?
+  dueDate     DateTime?
+  order       Float
+  isArchived  Boolean        @default(false)
+  createdBy   String
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  project     Project        @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  board       Board          @relation(fields: [boardId], references: [id], onDelete: Cascade)
+  column      BoardColumn    @relation(fields: [columnId], references: [id], onDelete: Cascade)
+  creator     User           @relation("TaskCreator", fields: [createdBy], references: [id])
+  assignees   TaskAssignee[]
+  comments    Comment[]
+  attachments Attachment[]
+  activityLogs ActivityLog[]
+
+  @@index([projectId, columnId, order])
+  @@index([projectId])
+  @@index([columnId])
+  @@map("tasks")
+}
+
+model TaskAssignee {
+  id     String @id @default(uuid())
+  taskId String
+  userId String
+
+  task   Task   @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([taskId, userId])
+  @@map("task_assignees")
+}
+
+model Comment {
+  id        String           @id @default(uuid())
+  taskId    String
+  projectId String
+  authorId  String
+  content   String           @db.Text
+  isEdited  Boolean          @default(false)
+  isDeleted Boolean          @default(false)
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+
+  task      Task             @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  project   Project          @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  author    User             @relation("CommentAuthor", fields: [authorId], references: [id])
+  mentions  CommentMention[]
+
+  @@index([taskId, createdAt])
+  @@index([taskId])
+  @@index([projectId])
+  @@map("comments")
+}
+
+model CommentMention {
+  id        String  @id @default(uuid())
+  commentId String
+  userId    String
+
+  comment   Comment @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([commentId, userId])
+  @@map("comment_mentions")
+}
+
+model Attachment {
+  id            String   @id @default(uuid())
+  taskId        String
+  projectId     String
+  fileName      String
+  fileUrl       String
+  fileSizeBytes Int
+  mimeType      String
+  uploadedBy    String
+  createdAt     DateTime @default(now())
+
+  task          Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  project       Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  uploader      User     @relation("Uploader", fields: [uploadedBy], references: [id])
+
+  @@index([taskId])
+  @@index([projectId])
+  @@map("attachments")
+}
+
+model Notification {
+  id          String           @id @default(uuid())
+  userId      String
+  type        NotificationType
+  actorId     String
+  taskId      String?
+  taskTitle   String?
+  projectId   String?
+  projectName String?
+  commentId   String?
+  excerpt     String?
+  isRead      Boolean          @default(false)
+  createdAt   DateTime         @default(now())
+
+  user        User             @relation("NotificationUser", fields: [userId], references: [id], onDelete: Cascade)
+  actor       User             @relation("NotificationActor", fields: [actorId], references: [id])
+
+  @@index([userId, isRead, createdAt(sort: Desc)])
+  @@index([userId])
+  @@map("notifications")
+}
+
+model ActivityLog {
+  id        String         @id @default(uuid())
+  projectId String
+  taskId    String?
+  actorId   String
+  action    ActivityAction
+  meta      Json?
+  createdAt DateTime       @default(now())
+
+  project   Project        @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  actor     User           @relation("Actor", fields: [actorId], references: [id])
+  task      Task?          @relation(fields: [taskId], references: [id], onDelete: SetNull)
+
+  @@index([projectId])
+  @@map("activity_logs")
+}
