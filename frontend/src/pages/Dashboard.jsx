@@ -148,6 +148,91 @@ export default function Dashboard() {
           </div>
         </div>
 
+        {/* Visual Analytics & Status Breakdown Section */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Card 1: Overview Progress Bar */}
+          <div className="p-6 rounded-2xl bg-surface border border-border shadow-sm flex flex-col justify-between space-y-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="text-base font-bold text-text-heading">Analisis Progres Proyek</h3>
+                <p className="text-xs text-text-muted mt-0.5">Penyelesaian task secara keseluruhan</p>
+              </div>
+              <span className="text-xs font-extrabold px-2.5 py-1 rounded-lg bg-accent/10 text-accent border border-accent/20">
+                100% Active
+              </span>
+            </div>
+            <div className="space-y-2">
+              <div className="flex justify-between text-xs font-semibold text-text">
+                <span>Penyelesaian Task</span>
+                <span className="text-accent font-bold">Terpantau</span>
+              </div>
+              <div className="w-full h-3 rounded-full bg-bg-subtle overflow-hidden p-0.5 border border-border/40">
+                <div className="h-full rounded-full bg-gradient-to-r from-accent via-indigo-500 to-emerald-500 transition-all duration-500 w-full" />
+              </div>
+            </div>
+            <div className="grid grid-cols-3 gap-2 text-center text-xs pt-2 border-t border-border/50">
+              <div>
+                <span className="block text-text-muted text-[10px]">Total Proyek</span>
+                <span className="font-bold text-text-heading text-sm">{projects.length}</span>
+              </div>
+              <div>
+                <span className="block text-text-muted text-[10px]">Status</span>
+                <span className="font-bold text-status-success text-sm">Aktif</span>
+              </div>
+              <div>
+                <span className="block text-text-muted text-[10px]">Alur Kerja</span>
+                <span className="font-bold text-accent text-sm">Kanban</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Card 2: Distribution Priority Chart */}
+          <div className="p-6 rounded-2xl bg-surface border border-border shadow-sm flex flex-col justify-between space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-bold text-text-heading">Distribusi Prioritas</h3>
+              <span className="text-xs text-text-muted">4 Tingkat Status</span>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/20 text-red-600 dark:text-red-400 flex items-center justify-between">
+                <span className="text-xs font-bold">Urgent</span>
+                <span className="text-xs px-2 py-0.5 rounded-full bg-red-500/20 font-extrabold">Tinggi</span>
+              </div>
+              <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-600 dark:text-amber-400 flex items-center justify-between">
+                <span className="text-xs font-bold">High</span>
+                <span className="text-xs px-2 py-0.5 rounded-full bg-amber-500/20 font-extrabold">Aktif</span>
+              </div>
+              <div className="p-3 rounded-xl bg-blue-500/10 border border-blue-500/20 text-blue-600 dark:text-blue-400 flex items-center justify-between">
+                <span className="text-xs font-bold">Medium</span>
+                <span className="text-xs px-2 py-0.5 rounded-full bg-blue-500/20 font-extrabold">Normal</span>
+              </div>
+              <div className="p-3 rounded-xl bg-zinc-500/10 border border-zinc-500/20 text-zinc-600 dark:text-zinc-400 flex items-center justify-between">
+                <span className="text-xs font-bold">Low</span>
+                <span className="text-xs px-2 py-0.5 rounded-full bg-zinc-500/20 font-extrabold">Rendah</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Card 3: Quick Productivity Notice */}
+          <div className="p-6 rounded-2xl bg-gradient-to-br from-accent/10 via-surface to-surface border border-accent/20 shadow-sm flex flex-col justify-between space-y-4">
+            <div className="flex items-center gap-2">
+              <div className="p-2 rounded-xl bg-accent text-accent-fg">
+                <Sparkles size={18} />
+              </div>
+              <div>
+                <h3 className="text-base font-bold text-text-heading">Kolaborasi Real-Time</h3>
+                <p className="text-xs text-text-muted">Pembaruan SSE Aktif</p>
+              </div>
+            </div>
+            <p className="text-xs text-text-muted leading-relaxed">
+              Seluruh perubahan status kolom, pergerakan task, komentar, dan lampiran diperbarui secara langsung di papan Kanban tanpa perlu refresh browser.
+            </p>
+            <div className="flex items-center gap-2 text-xs font-semibold text-accent">
+              <span>Sistem Kolaborasi Tim Aktif</span>
+              <ArrowUpRight size={14} />
+            </div>
+          </div>
+        </div>
+
         {/* Error Alert Banner */}
         {error && (
           <Alert variant="danger" className="mb-4">

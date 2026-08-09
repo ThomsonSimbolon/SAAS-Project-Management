@@ -56,7 +56,7 @@ export default function Login() {
       } else if (!data.hasOrganization) {
         navigate('/onboarding/organization', { replace: true });
       } else {
-        navigate(redirectTo || '/dashboard', { replace: true });
+        navigate('/dashboard', { replace: true });
       }
     } catch (error) {
       const status = error.response?.status;

@@ -52,6 +52,8 @@ export async function listProjects(req, res, next) {
     const { status, page, limit } = req.query;
     const result = await projectsService.listProjects({
       orgId: req.orgId,
+      userRole: req.membership?.role,
+      userId: req.user?.id,
       status,
       page,
       limit,

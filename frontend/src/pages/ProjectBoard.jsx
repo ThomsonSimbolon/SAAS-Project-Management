@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
+import { Kanban, TableProperties } from 'lucide-react';
 import AppShell from '../components/layout/AppShell';
 import FilterBar from '../components/kanban/FilterBar';
 import KanbanBoard from '../components/kanban/KanbanBoard';
+import TableView from '../components/kanban/TableView';
 import TaskDetailPanel from '../components/kanban/TaskDetailPanel';
 import MoveTasksBeforeDeleteModal from '../components/kanban/MoveTasksBeforeDeleteModal';
 import Skeleton from '../components/ui/Skeleton';
@@ -40,6 +42,7 @@ export default function ProjectBoard() {
   const [selectedTaskId, setSelectedTaskId] = useState(null);
   const [columnPendingDelete, setColumnPendingDelete] = useState(null);
   const [orgMembersById, setOrgMembersById] = useState({});
+  const [viewMode, setViewMode] = useState('kanban');
   // Latest comment.*/attachment.* SSE event for whichever task is currently
   // open (PRD-Fitur-05 §5) — forwarded down to <TaskDetailPanel> so
   // <CommentSection>/<AttachmentSection> can reconcile without each opening
@@ -65,6 +68,9 @@ export default function ProjectBoard() {
     let cancelled = false;
     setIsLoading(true);
     setLoadError(null);
+    setProject(null);
+    setBoard(null);
+    setTasks([]);
     Promise.all([loadBoard(), loadTasks()])
       .catch((err) => {
         if (!cancelled) setLoadError(err);
@@ -403,6 +409,35 @@ export default function ProjectBoard() {
               <RealtimeStatusIndicator status={streamStatus} />
             </div>
           )}
+
+          {!isLoading && (
+            <div className="flex items-center gap-1 rounded-xl bg-bg-subtle p-1 border border-border select-none">
+              <button
+                type="button"
+                onClick={() => setViewMode('kanban')}
+                className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg transition-all ${
+                  viewMode === 'kanban'
+                    ? 'bg-surface text-accent shadow-sm'
+                    : 'text-text-muted hover:text-text'
+                }`}
+              >
+                <Kanban size={14} />
+                <span>Kanban Board</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('table')}
+                className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg transition-all ${
+                  viewMode === 'table'
+                    ? 'bg-surface text-accent shadow-sm'
+                    : 'text-text-muted hover:text-text'
+                }`}
+              >
+                <TableProperties size={14} />
+                <span>Tabel Task</span>
+              </button>
+            </div>
+          )}
         </div>
 
         {!isLoading && <FilterBar filters={filters} onChange={setFilters} currentUserId={user?._id} assigneeOptions={projectMembers} />}
@@ -415,7 +450,7 @@ export default function ProjectBoard() {
           </div>
         ) : sortedColumns.length === 0 ? (
           <EmptyState className="m-4" title="Board belum siap" description="Tidak ada kolom pada board ini." />
-        ) : (
+        ) : viewMode === 'kanban' ? (
           <KanbanBoard
             columns={sortedColumns}
             tasks={tasks}
@@ -428,6 +463,15 @@ export default function ProjectBoard() {
             onAddColumn={handleAddColumn}
             canManageColumns={canManageColumns}
           />
+        ) : (
+          <div className="p-4 flex-1 overflow-auto">
+            <TableView
+              tasks={tasks}
+              columns={sortedColumns}
+              orgMembersById={orgMembersById}
+              onSelectTask={(task) => setSelectedTaskId(task._id || task.id)}
+            />
+          </div>
         )}
       </div>
 

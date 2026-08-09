@@ -106,6 +106,12 @@ export class ProjectModel {
     if (query.memberIds) {
       where.members = { some: { userId: String(query.memberIds) } };
     }
+    if (query.userId) {
+      where.OR = [
+        { createdBy: String(query.userId) },
+        { members: { some: { userId: String(query.userId) } } },
+      ];
+    }
     return where;
   }
 

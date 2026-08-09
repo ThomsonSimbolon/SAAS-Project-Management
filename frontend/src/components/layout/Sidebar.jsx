@@ -184,28 +184,31 @@ export default function Sidebar({ isOpen, onClose, isCollapsed, onToggleCollapse
             !isCollapsed && <p className="px-2.5 py-2 text-xs text-text-muted italic">Belum ada proyek aktif.</p>
           ) : (
             <ul className="space-y-1">
-              {projects.map((project) => (
-                <li key={project._id}>
-                  <NavLink
-                    to={`/projects/${project._id}`}
-                    onClick={onClose}
-                    className={({ isActive }) =>
-                      `flex items-center justify-between truncate rounded-lg px-3 py-2 text-sm transition-all ${
-                        isActive
-                          ? 'bg-accent/10 text-accent font-semibold'
-                          : 'text-text hover:bg-bg-subtle'
-                      } ${isCollapsed ? 'justify-center' : ''}`
-                    }
-                    title={isCollapsed ? project.name : undefined}
-                  >
-                    <div className={`flex items-center gap-2 ${isCollapsed ? 'justify-center' : ''}`}>
-                      <FolderKanban size={16} className="shrink-0 text-accent/80" />
-                      {!isCollapsed && <span className="truncate">{project.name}</span>}
-                    </div>
-                    {!isCollapsed && <ChevronRight size={14} className="shrink-0 opacity-40" />}
-                  </NavLink>
-                </li>
-              ))}
+              {projects.map((project) => {
+                const pId = project._id || project.id;
+                return (
+                  <li key={pId}>
+                    <NavLink
+                      to={`/projects/${pId}`}
+                      onClick={onClose}
+                      className={({ isActive }) =>
+                        `flex items-center justify-between truncate rounded-lg px-3 py-2 text-sm transition-all ${
+                          isActive
+                            ? 'bg-accent/10 text-accent font-semibold'
+                            : 'text-text hover:bg-bg-subtle'
+                        } ${isCollapsed ? 'justify-center' : ''}`
+                      }
+                      title={isCollapsed ? project.name : undefined}
+                    >
+                      <div className={`flex items-center gap-2 ${isCollapsed ? 'justify-center' : ''}`}>
+                        <FolderKanban size={16} className="shrink-0 text-accent/80" />
+                        {!isCollapsed && <span className="truncate">{project.name}</span>}
+                      </div>
+                      {!isCollapsed && <ChevronRight size={14} className="shrink-0 opacity-40" />}
+                    </NavLink>
+                  </li>
+                );
+              })}
             </ul>
           )}
         </div>

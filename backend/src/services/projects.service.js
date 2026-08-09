@@ -71,9 +71,12 @@ export async function createProject({ orgId, userId, name, description, deadline
  * PRD Fitur 02 §8 — GET /api/projects?orgId=&status=active
  * @param {{ orgId: string, status?: string, page?: number, limit?: number }} params
  */
-export async function listProjects({ orgId, status, page = 1, limit = 20 }) {
+export async function listProjects({ orgId, userRole, userId, status, page = 1, limit = 20 }) {
   const query = { orgId };
   if (status) query.status = status;
+  if ((userRole === 'project_manager' || userRole === 'member') && userId) {
+    query.userId = userId;
+  }
 
   const safePage = Math.max(1, Number(page) || 1);
   const safeLimit = Math.min(100, Math.max(1, Number(limit) || 20));
