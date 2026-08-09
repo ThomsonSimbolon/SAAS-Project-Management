@@ -144,6 +144,23 @@ export function getUploadBaseDir() {
   return UPLOAD_BASE_DIR;
 }
 
+/**
+ * Saves a user avatar image to disk under uploads/avatars/
+ * @param {{ userId: string, fileName: string, buffer: Buffer }} params
+ * @returns {Promise<string>} avatarUrl
+ */
+export async function saveAvatar({ userId, fileName, buffer }) {
+  const safeName = sanitizeFileName(fileName);
+  const fileKey = `avatars/${userId}-${Date.now()}-${safeName}`;
+  const absPath = path.join(UPLOAD_BASE_DIR, fileKey.replace(/\//g, path.sep));
+  const dir = path.dirname(absPath);
+  ensureDir(dir);
+  fs.writeFileSync(absPath, buffer);
+
+  const apiUrl = (process.env.API_URL || 'http://localhost:5000').replace(/\/+$/, '');
+  return `${apiUrl}/uploads/${fileKey}`;
+}
+
 export default {
   generateUploadUrl,
   saveFile,
@@ -151,4 +168,5 @@ export default {
   deleteObject,
   extractKeyFromFileUrl,
   getUploadBaseDir,
+  saveAvatar,
 };

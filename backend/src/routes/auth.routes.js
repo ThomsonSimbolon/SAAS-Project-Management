@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
+import multer from 'multer';
 import * as authController from '../controllers/auth.controller.js';
 import { authenticate } from '../middleware/auth.js';
 
@@ -39,9 +40,15 @@ router.post('/reset-password', authController.resetPassword);
 // blanket rate limiter above.
 router.post('/resend-verification', authController.resendVerification);
 
+const avatarUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 5 * 1024 * 1024 }, // 5MB
+});
+
 // GET /api/auth/me — identity + org-resolution endpoint (CLAUDE.md §8a).
 router.get('/me', authenticate, authController.me);
 router.patch('/profile', authenticate, authController.updateProfile);
 router.patch('/password', authenticate, authController.changePassword);
+router.post('/profile/avatar', authenticate, avatarUpload.single('avatar'), authController.updateAvatar);
 
 export default router;

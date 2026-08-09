@@ -1,17 +1,33 @@
+import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
+import { Loader2 } from 'lucide-react';
 import ProtectedRoute from './components/ProtectedRoute';
-import Home from './pages/Home';
-import Register from './pages/Register';
-import Login from './pages/Login';
-import VerifyEmail from './pages/VerifyEmail';
-import ForgotPassword from './pages/ForgotPassword';
-import ResetPassword from './pages/ResetPassword';
-import CreateOrganization from './pages/CreateOrganization';
-import Dashboard from './pages/Dashboard';
-import ProjectBoard from './pages/ProjectBoard';
-import SettingsMembers from './pages/SettingsMembers';
-import SettingsProfile from './pages/SettingsProfile';
-import AcceptInvitation from './pages/AcceptInvitation';
+
+// Lazy loading route imports (SOP Code-Splitting optimization)
+const Home = lazy(() => import('./pages/Home'));
+const Register = lazy(() => import('./pages/Register'));
+const Login = lazy(() => import('./pages/Login'));
+const VerifyEmail = lazy(() => import('./pages/VerifyEmail'));
+const ForgotPassword = lazy(() => import('./pages/ForgotPassword'));
+const ResetPassword = lazy(() => import('./pages/ResetPassword'));
+const CreateOrganization = lazy(() => import('./pages/CreateOrganization'));
+const Dashboard = lazy(() => import('./pages/Dashboard'));
+const ProjectBoard = lazy(() => import('./pages/ProjectBoard'));
+const SettingsMembers = lazy(() => import('./pages/SettingsMembers'));
+const SettingsProfile = lazy(() => import('./pages/SettingsProfile'));
+const MemberPerformance = lazy(() => import('./pages/MemberPerformance'));
+const AcceptInvitation = lazy(() => import('./pages/AcceptInvitation'));
+
+function PageFallback() {
+  return (
+    <div className="flex min-h-svh items-center justify-center bg-bg text-text">
+      <div className="flex items-center gap-3 px-4 py-3 rounded-2xl bg-surface border border-border shadow-lg">
+        <Loader2 size={22} className="animate-spin text-accent" />
+        <span className="text-sm font-semibold text-text-heading">Memuat halaman...</span>
+      </div>
+    </div>
+  );
+}
 
 function NotFound() {
   return (
@@ -24,65 +40,75 @@ function NotFound() {
 
 function App() {
   return (
-    <Routes>
-      <Route path="/" element={<Home />} />
+    <Suspense fallback={<PageFallback />}>
+      <Routes>
+        <Route path="/" element={<Home />} />
 
-      <Route path="/register" element={<Register />} />
-      <Route path="/login" element={<Login />} />
-      <Route path="/verify-email" element={<VerifyEmail />} />
-      <Route path="/forgot-password" element={<ForgotPassword />} />
-      <Route path="/reset-password" element={<ResetPassword />} />
+        <Route path="/register" element={<Register />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/verify-email" element={<VerifyEmail />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
 
-      <Route
-        path="/onboarding/organization"
-        element={
-          <ProtectedRoute>
-            <CreateOrganization />
-          </ProtectedRoute>
-        }
-      />
+        <Route
+          path="/onboarding/organization"
+          element={
+            <ProtectedRoute>
+              <CreateOrganization />
+            </ProtectedRoute>
+          }
+        />
 
-      {/* PRD Fitur 02 — project list + Kanban board */}
-      <Route
-        path="/dashboard"
-        element={
-          <ProtectedRoute>
-            <Dashboard />
-          </ProtectedRoute>
-        }
-      />
-      <Route
-        path="/projects/:projectId"
-        element={
-          <ProtectedRoute>
-            <ProjectBoard />
-          </ProtectedRoute>
-        }
-      />
+        {/* PRD Fitur 02 — project list + Kanban board */}
+        <Route
+          path="/dashboard"
+          element={
+            <ProtectedRoute>
+              <Dashboard />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/projects/:projectId"
+          element={
+            <ProtectedRoute>
+              <ProjectBoard />
+            </ProtectedRoute>
+          }
+        />
 
-      {/* PRD Fitur 04 — RBAC & Member Management */}
-      <Route
-        path="/settings/members"
-        element={
-          <ProtectedRoute>
-            <SettingsMembers />
-          </ProtectedRoute>
-        }
-      />
-      <Route
-        path="/settings/profile"
-        element={
-          <ProtectedRoute>
-            <SettingsProfile />
-          </ProtectedRoute>
-        }
-      />
-      {/* Public: reachable while logged out per §4.2's 3-branch accept flow. */}
-      <Route path="/invitations/:token" element={<AcceptInvitation />} />
+        <Route
+          path="/performance"
+          element={
+            <ProtectedRoute>
+              <MemberPerformance />
+            </ProtectedRoute>
+          }
+        />
+        {/* PRD Fitur 04 — RBAC & Member Management */}
+        <Route
+          path="/settings/members"
+          element={
+            <ProtectedRoute>
+              <SettingsMembers />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/settings/profile"
+          element={
+            <ProtectedRoute>
+              <SettingsProfile />
+            </ProtectedRoute>
+          }
+        />
+        {/* Public: reachable while logged out per §4.2's 3-branch accept flow. */}
+        <Route path="/invitations/:token" element={<AcceptInvitation />} />
 
-      <Route path="/404" element={<NotFound />} />
-      <Route path="*" element={<Navigate to="/404" replace />} />
-    </Routes>
+        <Route path="/404" element={<NotFound />} />
+        <Route path="*" element={<Navigate to="/404" replace />} />
+      </Routes>
+    </Suspense>
   );
 }
 

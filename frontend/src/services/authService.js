@@ -157,3 +157,14 @@ export async function changePassword({ currentPassword, newPassword }) {
   const { data } = await apiClient.patch('/api/auth/password', { currentPassword, newPassword });
   return data;
 }
+
+/**
+ * POST /api/auth/profile/avatar
+ * Body: FormData with 'avatar' file field
+ */
+export async function uploadAvatar(formData) {
+  const { data } = await apiClient.post('/api/auth/profile/avatar', formData, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  });
+  return data;
+}

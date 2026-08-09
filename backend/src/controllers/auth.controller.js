@@ -193,3 +193,19 @@ export async function changePassword(req, res, next) {
     next(err);
   }
 }
+
+export async function updateAvatar(req, res, next) {
+  try {
+    if (!req.file) {
+      return res.status(400).json({ error: 'FILE_REQUIRED', message: 'File foto profil wajib diunggah' });
+    }
+    const user = await authService.updateAvatar({
+      userId: req.user.id,
+      fileName: req.file.originalname,
+      buffer: req.file.buffer,
+    });
+    res.status(200).json({ user });
+  } catch (err) {
+    next(err);
+  }
+}

@@ -10,6 +10,7 @@ import PasswordResetToken from '../models/PasswordResetToken.js';
 import AppError from '../utils/AppError.js';
 import { generateRawToken, hashToken } from '../utils/tokens.js';
 import * as emailService from './emailService.js';
+import * as storageService from './storageService.js';
 import {
   isLocked,
   getRetryAfterSeconds,
@@ -373,4 +374,21 @@ export async function changePassword({ userId, currentPassword, newPassword }) {
   await user.save();
 
   return { success: true };
+}
+
+/**
+ * Uploads & updates user profile avatar photo.
+ * @param {{ userId: string, fileName: string, buffer: Buffer }} params
+ */
+export async function updateAvatar({ userId, fileName, buffer }) {
+  const user = await User.findById(userId);
+  if (!user) {
+    throw new AppError(404, 'USER_NOT_FOUND', 'User tidak ditemukan');
+  }
+
+  const avatarUrl = await storageService.saveAvatar({ userId, fileName, buffer });
+  user.avatarUrl = avatarUrl;
+  await user.save();
+
+  return formatUserResponse(user);
 }

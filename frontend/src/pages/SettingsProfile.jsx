@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { User, Lock, CheckCircle2, ShieldCheck, Crown, Kanban, Sparkles, KeyRound } from 'lucide-react';
+import { useState, useRef } from 'react';
+import { User, Lock, CheckCircle2, ShieldCheck, Crown, Kanban, Sparkles, KeyRound, Camera, Loader2 } from 'lucide-react';
 import AppShell from '../components/layout/AppShell';
 import Alert from '../components/ui/Alert';
 import { useAuth } from '../hooks/useAuth';
@@ -16,9 +16,11 @@ const ROLE_BADGES = {
 export default function SettingsProfile() {
   const { user, organization, setUser } = useAuth();
   const { showToast } = useToast();
+  const fileInputRef = useRef(null);
 
   const [name, setName] = useState(user?.name || '');
   const [isUpdatingProfile, setIsUpdatingProfile] = useState(false);
+  const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
   const [profileSuccess, setProfileSuccess] = useState(null);
   const [profileError, setProfileError] = useState(null);
 
@@ -37,6 +39,30 @@ export default function SettingsProfile() {
     .join('')
     .substring(0, 2)
     .toUpperCase();
+
+  async function handleAvatarChange(e) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      showToast('File harus berupa gambar (.png, .jpg, .jpeg, .webp)', { variant: 'error' });
+      return;
+    }
+
+    const formData = new FormData();
+    formData.append('avatar', file);
+
+    setIsUploadingAvatar(true);
+    try {
+      const data = await authService.uploadAvatar(formData);
+      setUser((prev) => ({ ...prev, ...data.user }));
+      showToast('Foto profil berhasil diperbarui', { variant: 'success' });
+    } catch (err) {
+      showToast(err.response?.data?.message || 'Gagal mengunggah foto profil', { variant: 'error' });
+    } finally {
+      setIsUploadingAvatar(false);
+    }
+  }
 
   async function handleProfileSubmit(e) {
     e.preventDefault();
@@ -114,9 +140,35 @@ export default function SettingsProfile() {
         {/* Profile Card & Avatar */}
         <div className="rounded-2xl border border-border bg-surface p-6 shadow-sm space-y-6">
           <div className="flex flex-col sm:flex-row items-start sm:items-center gap-5 pb-6 border-b border-border/60">
-            <div className="w-20 h-20 rounded-2xl bg-accent text-accent-fg flex items-center justify-center text-2xl font-black shadow-md shadow-accent/20">
-              {initials}
+            {/* Avatar Upload Container */}
+            <div
+              className="relative group cursor-pointer shrink-0"
+              onClick={() => fileInputRef.current?.click()}
+              title="Klik untuk unggah/ganti foto profil"
+            >
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                onChange={handleAvatarChange}
+                className="hidden"
+              />
+              {user?.avatarUrl ? (
+                <img
+                  src={user.avatarUrl}
+                  alt={user?.name || 'User'}
+                  className="w-20 h-20 rounded-2xl object-cover shadow-md shadow-accent/20 border-2 border-accent/20"
+                />
+              ) : (
+                <div className="w-20 h-20 rounded-2xl bg-accent text-accent-fg flex items-center justify-center text-2xl font-black shadow-md shadow-accent/20">
+                  {initials}
+                </div>
+              )}
+              <div className="absolute inset-0 rounded-2xl bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white shadow-sm">
+                {isUploadingAvatar ? <Loader2 size={22} className="animate-spin" /> : <Camera size={22} />}
+              </div>
             </div>
+
             <div className="space-y-1.5 flex-1">
               <div className="flex items-center gap-2">
                 <h2 className="text-xl font-bold text-text-heading">{user?.name}</h2>
@@ -129,6 +181,10 @@ export default function SettingsProfile() {
                 <CheckCircle2 size={14} className="text-status-success shrink-0" />
                 <span>{user?.email}</span>
                 <span className="text-status-success font-semibold">(Terverifikasi)</span>
+              </p>
+              <p className="text-[11px] text-accent font-semibold flex items-center gap-1 mt-1 cursor-pointer" onClick={() => fileInputRef.current?.click()}>
+                <Camera size={12} />
+                <span>Klik foto di atas untuk ganti foto profil</span>
               </p>
             </div>
           </div>

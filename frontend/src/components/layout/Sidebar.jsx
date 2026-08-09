@@ -10,7 +10,8 @@ import {
   User,
   X,
   ChevronRight,
-  PanelLeftClose
+  PanelLeftClose,
+  TrendingUp
 } from 'lucide-react';
 import useProjects from '../../hooks/useProjects';
 import useResolvedOrgId from '../../hooks/useResolvedOrgId';
@@ -88,13 +89,13 @@ export default function Sidebar({ isOpen, onClose, isCollapsed, onToggleCollapse
 
       {/* Active Organization & Role Card - Hidden when collapsed */}
       {!isCollapsed && (
-        <div className="p-3 mx-2 my-2 rounded-xl bg-bg-subtle border border-border/60 flex flex-col gap-1.5">
+        <div className="p-3 mx-2 my-2 rounded-xl bg-bg-subtle border border-border/60 space-y-1.5">
           <span className="text-[10px] font-bold uppercase tracking-wider text-text-muted">Organisasi Aktif</span>
-          <div className="flex items-center justify-between gap-2">
-            <span className="font-semibold text-sm text-text-heading truncate">
+          <div className="flex flex-col items-start gap-1.5">
+            <span className="font-bold text-sm text-text-heading leading-tight break-words">
               {organization?.name || 'Acme Corporation'}
             </span>
-            <span className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full border ${roleConfig.color}`}>
+            <span className={`inline-flex items-center gap-1 text-[10px] font-bold px-2.5 py-0.5 rounded-full border ${roleConfig.color}`}>
               <RoleIcon size={11} />
               {roleConfig.label}
             </span>
@@ -127,6 +128,25 @@ export default function Sidebar({ isOpen, onClose, isCollapsed, onToggleCollapse
                 {!isCollapsed && <span>Dashboard Proyek</span>}
               </NavLink>
             </li>
+            {['owner', 'admin', 'project_manager'].includes(userRole) && (
+              <li>
+                <NavLink
+                  to="/performance"
+                  onClick={onClose}
+                  className={({ isActive }) =>
+                    `flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-all ${
+                      isActive
+                        ? 'bg-accent/10 text-accent font-semibold border-r-2 border-accent'
+                        : 'text-text-muted hover:bg-bg-subtle hover:text-text'
+                    } ${isCollapsed ? 'justify-center' : ''}`
+                  }
+                  title={isCollapsed ? 'Performa Tim' : undefined}
+                >
+                  <TrendingUp size={18} />
+                  {!isCollapsed && <span>Performa Tim</span>}
+                </NavLink>
+              </li>
+            )}
             <li>
               <NavLink
                 to="/settings/members"
