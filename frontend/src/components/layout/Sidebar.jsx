@@ -39,14 +39,8 @@ export default function Sidebar({ isOpen, onClose, isCollapsed, onToggleCollapse
     navigate('/dashboard?new=1');
   }
 
-  const content = (
-    <div
-      className={`
-        flex h-full flex-col border-r border-border bg-surface select-none
-        transition-all duration-300 ease-in-out
-        ${isCollapsed ? 'w-16' : 'w-64'}
-      `}
-    >
+  const sidebarContent = (
+    <div className="flex h-full flex-col border-r border-border bg-surface select-none">
       {/* Brand Header */}
       <div className={`flex items-center border-b border-border py-4 ${isCollapsed ? 'justify-center px-2' : 'justify-between px-4'}`}>
         {!isCollapsed && (
@@ -233,14 +227,18 @@ export default function Sidebar({ isOpen, onClose, isCollapsed, onToggleCollapse
 
   return (
     <>
-      {/* Desktop: persistent sidebar */}
-      <aside className={`hidden sm:block ${isCollapsed ? 'w-16' : ''}`}>{content}</aside>
+      {/* Desktop: persistent sidebar with transition */}
+      <aside
+        className={`hidden sm:block shrink-0 transition-[width] duration-300 ease-in-out overflow-hidden ${isCollapsed ? 'w-16' : 'w-64'}`}
+      >
+        {sidebarContent}
+      </aside>
 
       {/* Mobile: drawer */}
       {isOpen && (
         <div className="fixed inset-0 z-40 sm:hidden">
           <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={onClose} aria-hidden="true" />
-          <div className="absolute inset-y-0 left-0">{content}</div>
+          <div className="absolute inset-y-0 left-0">{sidebarContent}</div>
         </div>
       )}
     </>

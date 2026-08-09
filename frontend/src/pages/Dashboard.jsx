@@ -62,7 +62,7 @@ export default function Dashboard() {
 
   return (
     <AppShell>
-      <div className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 lg:px-8 space-y-8 select-none">
+      <div className="w-full px-4 py-8 sm:px-6 lg:px-8 space-y-8 select-none">
         {/* Header Dashboard */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border pb-6">
           <div>
