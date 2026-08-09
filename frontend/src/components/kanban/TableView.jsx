@@ -5,7 +5,8 @@ import {
   Paperclip, 
   MessageSquare, 
   User, 
-  ArrowUpDown
+  ArrowUpDown,
+  Download
 } from 'lucide-react';
 import { PriorityBadge } from '../ui/Badge';
 import { formatShortDate } from '../../lib/dateFormat';
@@ -14,7 +15,7 @@ import { formatShortDate } from '../../lib/dateFormat';
  * TableView component — provides a sleek tabular grid view of tasks
  * alternative to the Kanban column board.
  */
-export default function TableView({ tasks = [], columns = [], orgMembersById = {}, onSelectTask }) {
+export default function TableView({ tasks = [], columns = [], orgMembersById = {}, onSelectTask, onExportCsv }) {
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [sortField, setSortField] = useState('createdAt');
@@ -76,28 +77,43 @@ export default function TableView({ tasks = [], columns = [], orgMembersById = {
           />
         </div>
 
-        {/* Column / Status Filter */}
+        {/* Column Filter & Export Button */}
         <div className="flex items-center gap-2">
-          <label htmlFor="table-status-filter" className="text-xs font-semibold text-text-muted shrink-0">
-            Kolom:
-          </label>
-          <select
-            id="table-status-filter"
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="px-3 py-2 text-sm bg-bg border border-border rounded-xl text-text font-medium focus:outline-none focus:border-accent shrink-0"
-          >
-            <option value="all">Semua Kolom ({tasks.length})</option>
-            {columns.map((col) => {
-              const colId = col._id || col.id;
-              const count = tasks.filter((t) => (t.columnId || t.column?._id || t.column?.id) === colId).length;
-              return (
-                <option key={colId} value={colId}>
-                  {col.name} ({count})
-                </option>
-              );
-            })}
-          </select>
+          <div className="flex items-center gap-2">
+            <label htmlFor="table-status-filter" className="text-xs font-semibold text-text-muted shrink-0">
+              Kolom:
+            </label>
+            <select
+              id="table-status-filter"
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              className="px-3 py-2 text-sm bg-bg border border-border rounded-xl text-text font-medium focus:outline-none focus:border-accent shrink-0"
+            >
+              <option value="all">Semua Kolom ({tasks.length})</option>
+              {columns.map((col) => {
+                const colId = col._id || col.id;
+                const count = tasks.filter((t) => (t.columnId || t.column?._id || t.column?.id) === colId).length;
+                return (
+                  <option key={colId} value={colId}>
+                    {col.name} ({count})
+                  </option>
+                );
+              })}
+            </select>
+          </div>
+
+          {onExportCsv && (
+            <button
+              type="button"
+              onClick={() => onExportCsv(filteredTasks)}
+              disabled={filteredTasks.length === 0}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-xl bg-accent/10 text-accent hover:bg-accent hover:text-accent-fg transition-all disabled:opacity-50 disabled:cursor-not-allowed shrink-0 border border-accent/20"
+              title="Unduh data tabel ke file CSV"
+            >
+              <Download size={14} />
+              <span>Export CSV</span>
+            </button>
+          )}
         </div>
       </div>
 

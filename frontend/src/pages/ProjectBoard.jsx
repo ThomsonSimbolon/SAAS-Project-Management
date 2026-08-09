@@ -19,6 +19,7 @@ import * as taskService from '../services/taskService';
 import * as boardService from '../services/boardService';
 import * as memberService from '../services/memberService';
 import { getMemberUserId, getMemberName, getMemberEmail } from '../lib/memberShape';
+import { exportTasksToCsv } from '../lib/exportCsv';
 
 const DEFAULT_FILTERS = { assignee: '', priority: '', label: '', dueBefore: '', myTasks: false };
 
@@ -470,6 +471,14 @@ export default function ProjectBoard() {
               columns={sortedColumns}
               orgMembersById={orgMembersById}
               onSelectTask={(task) => setSelectedTaskId(task._id || task.id)}
+              onExportCsv={(filteredTasks) => {
+                const ok = exportTasksToCsv(filteredTasks, sortedColumns, project?.name || 'Proyek');
+                if (ok) {
+                  showToast('File CSV berhasil diunduh', { variant: 'success' });
+                } else {
+                  showToast('Tidak ada task untuk di-export', { variant: 'warning' });
+                }
+              }}
             />
           </div>
         )}
