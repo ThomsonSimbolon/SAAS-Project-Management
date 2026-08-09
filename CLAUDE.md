@@ -13,7 +13,7 @@ product scope lives in `docs/`; this file is about **how the code is organized a
 | Layer | Technology |
 |---|---|
 | Backend | Node.js 22 + Express (ESM, `"type": "module"`) |
-| Database | MongoDB + Mongoose |
+| Database | MySQL + Prisma ORM |
 | Real-time | Server-Sent Events (SSE), native `EventSource` on the client — no WebSocket |
 | Frontend | React + Vite (JavaScript, not TS), Tailwind CSS v4, react-router-dom, axios |
 | Auth | JWT (short-lived access token + httpOnly refresh token cookie) |
@@ -21,6 +21,8 @@ product scope lives in `docs/`; this file is about **how the code is organized a
 | Email | Resend |
 | Validation | zod |
 | Cache | In-memory, per-instance (single-instance MVP; Redis considered later at scale) |
+
+> **Note:** MySQL + Prisma digunakan sebagai ORM/database layer. Untuk local dev/testing, digunakan MySQL via Docker atau local MySQL instance. Schema Prisma ada di `backend/prisma/schema.prisma`.
 
 Full product rationale: `docs/PRD-SaaS-Project-Management.md`.
 
@@ -30,18 +32,20 @@ Full product rationale: `docs/PRD-SaaS-Project-Management.md`.
 
 ```
 backend/
+  prisma/
+    schema.prisma    # Prisma schema untuk MySQL
   src/
     config/       # env-driven setup (db.js, etc.)
-    models/       # Mongoose schemas
+    models/       # Prisma client wrapper classes (User.js, Project.js, dll.)
     routes/       # Express routers — thin, map HTTP verb+path to controller
     controllers/  # request/response handling, calls services, no business logic
-    services/     # business logic, DB calls, SSE emits — the "real" code
+    services/     # business logic, DB calls via Prisma, SSE emits — the "real" code
     middleware/   # auth, RBAC, rate limiting, error handling
-    utils/        # pure helpers (slug generation, fractional indexing, etc.)
+    utils/        # pure helpers (slug generation, etc.)
     app.js        # builds & exports the Express app (NO app.listen here)
-    server.js     # connects to MongoDB (real, via MONGODB_URI) + app.listen
+    server.js     # connects to MySQL + app.listen
   scripts/
-    dev-mem.js    # spins up mongodb-memory-server + app.listen, no Docker/mongod needed
+    dev-db.js     # spins up MySQL container + Prisma migrate + app.listen
   .env.example
   .env            # local dev only, dummy secrets, git-ignored
 
@@ -66,7 +70,7 @@ CLAUDE.md         # this file
 
 ## 3. Naming Conventions
 
-- **Files:** `camelCase.js` for JS modules (`userService.js`, `apiClient.js`); Mongoose model
+- **Files:** `camelCase.js` for JS modules (`userService.js`, `apiClient.js`); Prisma wrapper model
   files are `PascalCase.js` matching the exported model name (`User.js`, `Project.js`,
   `OrganizationMember.js`).
 - **React components:** `PascalCase.jsx` (`TaskCard.jsx`, `KanbanBoard.jsx`); hooks are
@@ -76,7 +80,7 @@ CLAUDE.md         # this file
   `tasks.routes.js`, `comments.routes.js`).
 - **Controllers/Services:** mirror the route resource name (`projects.controller.js`,
   `projects.service.js`).
-- **Mongo fields:** `camelCase`, always store tenant scope explicitly (`orgId`, `projectId`) —
+- **Prisma/DB fields:** `camelCase`, always store tenant scope explicitly (`orgId`, `projectId`) —
   every query touching org-scoped data MUST filter by `orgId` derived from the authenticated
   user's token/session, never trust `orgId` from request body/query alone (cross-tenant leak
   prevention, see PRD Fitur 01 §8).
@@ -89,12 +93,12 @@ CLAUDE.md         # this file
 ```
 routes/projects.routes.js       -> defines HTTP method + path + middleware chain
 controllers/projects.controller.js -> parses req, calls service, shapes res.json()
-services/projects.service.js    -> business logic, Mongoose queries, plan-limit checks,
+services/projects.service.js    -> business logic, Prisma queries, plan-limit checks,
                                     SSE event emission (via sseConnectionManager)
 ```
 
 Rules:
-- Controllers never touch Mongoose models directly — always go through a service.
+- Controllers never touch Prisma models directly — always go through a service.
 - Services never touch `req`/`res` — they take plain arguments and return plain data/throw
   typed errors (`{ status, code, message }`), so they're unit-testable in isolation.
 - Validation (zod schemas) lives at the top of the controller (or a dedicated
@@ -208,10 +212,10 @@ Body: { columns: [{ columnId, order }, ...] }  // FULL new order for every colum
 ```
 - Applied as ONE atomic `board.save()` — `Board.columns` is an embedded subdocument array on a
   single document (see §2/models/Board.js), so a single save already gives document-level
-  atomicity; no `withTransaction`/session is used (this also means it works unmodified against
-  the standalone `mongodb-memory-server` used by `npm run dev:mem`, not just a replica set).
-  All validation runs before any in-memory mutation, so a rejected request never touches the
-  board — a 400/404 on this endpoint always leaves the existing column order untouched.
+  atomicity; no `withTransaction`/session is used. With MySQL/Prisma, the update uses
+  `prisma.$transaction` for atomicity where needed. All validation runs before any mutation,
+  so a rejected request never touches the board — a 400/404 on this endpoint always leaves
+  the existing column order untouched.
 - **Route registration order matters:** `/:boardId/columns/reorder` is registered BEFORE
   `/:boardId/columns/:columnId` in `boards.routes.js` — otherwise Express would match the literal
   path segment `"reorder"` as `:columnId` and misroute every reorder request into `updateColumn`.
@@ -230,20 +234,27 @@ update + rollback-on-failure + toast, same as before).
 
 ## 7. Running Locally
 
-This environment has no Docker and no local `mongod`, so two backend run modes exist:
+This environment uses MySQL + Prisma. Database connection is required.
 
 ```bash
-# Backend — real MongoDB (requires MONGODB_URI pointing at an actual instance)
-cd backend
-cp .env.example .env   # then fill in real values
-npm install
-npm run dev             # nodemon src/server.js
+# Prerequisites
+# - Docker installed and running
+# - MySQL available via Docker or local installation
 
-# Backend — in-memory MongoDB, no external DB needed (recommended for local dev/testing)
+# Backend — real MySQL database
 cd backend
+cp .env.example .env   # then fill in real values (see env vars below)
 npm install
-npm run dev:mem          # scripts/dev-mem.js: boots mongodb-memory-server + the API
-curl http://localhost:5000/api/health
+npx prisma migrate dev   # run migrations (first time only)
+npx prisma generate      # generate Prisma client
+npm run dev              # nodemon src/server.js
+
+# Backend — with Docker MySQL (if no local MySQL)
+cd backend
+docker run -d --name mysql-dev -p 3306:3306 \
+  -e MYSQL_ROOT_PASSWORD=root -e MYSQL_DATABASE=saas_pm \
+  mysql:8
+# Then run migrations and dev as above
 
 # Frontend
 cd frontend
@@ -253,7 +264,7 @@ npm run dev               # http://localhost:5173, proxies /api -> http://localh
 npm run build              # production build (vite build)
 ```
 
-Backend env vars (see `backend/.env.example`): `MONGODB_URI`, `PORT`, `JWT_ACCESS_SECRET`,
+Backend env vars (see `backend/.env.example`): `DATABASE_URL`, `PORT`, `JWT_ACCESS_SECRET`,
 `JWT_REFRESH_SECRET`, `APP_URL`, `API_URL`, `RESEND_API_KEY`, `MAIL_FROM`, `S3_ENDPOINT`,
 `S3_REGION`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_BUCKET`.
 
@@ -299,20 +310,20 @@ npm run test:coverage # (coverage support: requires --coverage in vitest)
 
 ### Architecture
 
-**Vitest + Supertest + mongodb-memory-server (replica set)**
+**Vitest + Supertest + MySQL test database (via Prisma)**
 
 - **Vitest** (`vitest.config.js`): test runner, environment=node, globals=true, serial execution (`singleThread`)
 - **Supertest** (`tests/helpers/request.js`): HTTP testing against the app without a listening server
-- **mongodb-memory-server** (`tests/setup.js`): in-memory MongoDB replica set (single-node, supports transactions for Fitur 04)
-  - Starts once at `beforeAll` (takes ~15s on WSL due to 9p filesystem)
-  - Clears all collections at `beforeEach` for test isolation
-  - Stops at `afterAll`
+- **MySQL test database** (`tests/setup.js`): Uses a separate test database via Prisma
+  - Creates fresh schema at `beforeAll`
+  - Uses `prisma.$executeRaw` TRUNCATE for test isolation at `beforeEach`
+  - Drops all tables at `afterAll`
 
 ### Test structure
 
 ```
 backend/tests/
-  setup.js           # Vitest setup: MongoDB lifecycle, collection clearing
+  setup.js           # Vitest setup: Prisma test database lifecycle, table clearing
   auth.test.js       # Feature 01 (Fitur 01) — auth regression tests
   helpers/
     index.js         # Central export for all helpers
@@ -395,7 +406,7 @@ await getRefreshTokens(userId)
 
 - `NODE_ENV=test` in vitest setup to disable IP-based rate limiter (per-email brute-force is always active)
 - Serial execution (`singleThread: true`) to avoid DB state races
-- 60s timeout per test (mongodb-memory-server is slow on WSL/9p)
+- 60s timeout per test
 - 120s timeout per setup/teardown hook
 
 ### Example test pattern (Arrange-Act-Assert)
@@ -433,9 +444,9 @@ it('should create org with unique slug on name collision', async () => {
 
 1. **Rate limiter is skipped in tests** — The IP-based blanket rate limiter in `auth.routes.js` would block requests from localhost after ~50 calls. It's disabled when `NODE_ENV=test`. Per-email brute-force protection (loginAttemptTracker) is always active and tested separately.
 
-2. **MongoDB replica set startup** — MongoMemoryReplSet takes ~15 seconds to start on WSL due to the 9p filesystem. This is a one-time cost at `beforeAll`. If startup becomes a bottleneck, consider migrating to a Docker-based MongoDB for CI (not for local dev).
+2. **MySQL test database** — Tests use a separate test database configured via `DATABASE_URL` in test environment. Ensure test DB is accessible and has proper schema before running tests.
 
-3. **Test-scoped state** — Factories (register, login, etc.) create records in the in-memory DB that survive across multiple function calls within the same test. Use `beforeEach` collection clearing (automatic) or explicit DB queries (`User.deleteMany({})`) to reset between tests if needed.
+3. **Test-scoped state** — Factories (register, login, etc.) create records in the test DB that survive across multiple function calls within the same test. Use `beforeEach` table clearing (automatic via TRUNCATE) or explicit Prisma deletes to reset between tests if needed.
 
 ### Adding new test suites
 
