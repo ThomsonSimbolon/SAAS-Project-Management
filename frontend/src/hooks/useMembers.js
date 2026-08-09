@@ -6,6 +6,10 @@ import * as memberService from '../services/memberService';
  * (PRD-Fitur-04 §4.1/§4.3/§4.6). Exposes setters so the page can apply
  * optimistic updates after invite/revoke/update-role/remove actions without
  * a full refetch.
+ *
+ * Note: GET /api/organizations/:orgId/invitations requires Admin+ role per
+ * PRD RBAC table. For PM/Member, we gracefully handle the 403 error and
+ * return empty invitations list instead of crashing the page.
  */
 export default function useMembers(orgId) {
   const [members, setMembers] = useState([]);
@@ -18,12 +22,26 @@ export default function useMembers(orgId) {
     setIsLoading(true);
     setError(null);
     try {
-      const [membersData, invitationsData] = await Promise.all([
+      const [membersData] = await Promise.all([
         memberService.listMembers(orgId),
-        memberService.listInvitations(orgId, 'pending'),
       ]);
       setMembers(membersData.members || []);
-      setInvitations(invitationsData.invitations || []);
+
+      // Invitations endpoint requires Admin+ role per PRD RBAC table.
+      // For PM/Member, gracefully handle 403 by showing empty invitations.
+      try {
+        const invitationsData = await memberService.listInvitations(orgId, 'pending');
+        setInvitations(invitationsData.invitations || []);
+      } catch (invErr) {
+        // 403 means user doesn't have permission to view invitations (PM/Member).
+        // Show empty list instead of crashing the page.
+        if (invErr.response?.status === 403) {
+          setInvitations([]);
+        } else {
+          // Re-throw for unexpected errors (network, server, etc.)
+          throw invErr;
+        }
+      }
     } catch (err) {
       setError(err);
     } finally {
