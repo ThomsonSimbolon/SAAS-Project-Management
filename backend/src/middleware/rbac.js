@@ -143,6 +143,11 @@ export function requireProjectAccess(minRole = 'member') {
         return next(new AppError(404, 'PROJECT_NOT_FOUND', 'Project tidak ditemukan'));
       }
 
+      // PRD §7.6: archived projects cannot be accessed for any task operations
+      if (project.status === 'archived') {
+        return next(new AppError(404, 'PROJECT_ARCHIVED', 'Project sudah di-archive dan tidak bisa diakses'));
+      }
+
       const membership = await authorizeAgainstProject(project, req.user.id, minRole);
 
       req.project = project;
@@ -219,6 +224,11 @@ export function requireTaskAccess(minRole = 'member') {
       const project = await Project.findById(task.projectId);
       if (!project) {
         return next(new AppError(404, 'PROJECT_NOT_FOUND', 'Project tidak ditemukan'));
+      }
+
+      // PRD §7.6: tasks in archived projects cannot be accessed
+      if (project.status === 'archived') {
+        return next(new AppError(404, 'PROJECT_ARCHIVED', 'Task tidak bisa diakses karena project sudah di-archive'));
       }
 
       const membership = await authorizeAgainstProject(project, req.user.id, minRole);

@@ -1,6 +1,7 @@
 import { v4 as uuidv4 } from 'uuid';
 import Task from '../models/Task.js';
 import Board from '../models/Board.js';
+import Project from '../models/Project.js';
 import AppError from '../utils/AppError.js';
 import { computeOrderBetween, needsRebalance, ORDER_STEP } from '../utils/fractionalIndex.js';
 import { logActivity } from './activityLog.service.js';
@@ -113,9 +114,19 @@ export async function createTask({
 
 /**
  * PRD Fitur 02 §4.6 / §8 — GET /api/projects/:projectId/tasks with filters.
+ * PRD §7.6: tasks from archived projects are not returned.
  * @param {{ projectId: string, assignee?: string, priority?: string, label?: string, dueBefore?: string, page?: number, limit?: number }} params
  */
 export async function listTasks({ projectId, assignee, priority, label, dueBefore, page = 1, limit = 200 }) {
+  // Safety check: ensure project is not archived (defense-in-depth, middleware already blocks this)
+  const project = await Project.findById(projectId);
+  if (!project) {
+    throw new AppError(404, 'PROJECT_NOT_FOUND', 'Project tidak ditemukan');
+  }
+  if (project.status === 'archived') {
+    throw new AppError(404, 'PROJECT_ARCHIVED', 'Project sudah di-archive dan tidak bisa diakses');
+  }
+
   const query = { projectId, isArchived: false };
 
   if (assignee) query.assigneeIds = assignee;

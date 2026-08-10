@@ -37,3 +37,15 @@ export async function acceptInvitation(token) {
   const { data } = await apiClient.post(`/api/invitations/${encodeURIComponent(token)}/accept`);
   return data;
 }
+
+/**
+ * POST /api/invitations/:token/resend (§7.3)
+ * 200: { invitation }
+ * 400: { error: 'INVITATION_NOT_FOUND' | 'INVITATION_REVOKED' | 'INVITATION_ALREADY_ACCEPTED' | 'INVITATION_NOT_EXPIRED' }
+ *
+ * Generates a fresh token and sends a new invitation email for expired invitations.
+ */
+export async function resendInvitation(token) {
+  const { data } = await apiClient.post(`/api/invitations/${encodeURIComponent(token)}/resend`);
+  return data;
+}

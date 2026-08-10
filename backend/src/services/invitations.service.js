@@ -321,10 +321,63 @@ export async function acceptInvitation({ token, userId }) {
   return { organization, member: membership };
 }
 
+/**
+ * PRD Fitur 04 §7.3 — resend an expired invitation by generating a fresh
+ * token and sending a new email. Only works when invitation.status is
+ * 'expired' (not 'revoked' or 'accepted').
+ * @param {{ token: string }} params
+ */
+export async function resendInvitation({ token }) {
+  const invitation = await OrganizationInvitation.findOne({ token });
+  if (!invitation) {
+    throw new AppError(400, 'INVITATION_NOT_FOUND', 'Undangan tidak ditemukan');
+  }
+
+  // Only expired invitations can be resent — not revoked/accepted
+  if (invitation.status === 'revoked') {
+    throw new AppError(400, 'INVITATION_REVOKED', 'Undangan yang sudah dicabut tidak bisa dikirim ulang');
+  }
+
+  if (invitation.status === 'accepted') {
+    throw new AppError(400, 'INVITATION_ALREADY_ACCEPTED', 'Undangan ini sudah diterima sebelumnya');
+  }
+
+  // If it's still pending (not yet expired), return error
+  if (invitation.status === 'pending') {
+    throw new AppError(400, 'INVITATION_NOT_EXPIRED', 'Undangan ini belum expired — tidak perlu dikirim ulang');
+  }
+
+  // Generate fresh token + extend expiry
+  const rawToken = generateRawToken();
+  invitation.token = rawToken;
+  invitation.status = 'pending';
+  invitation.expiresAt = new Date(Date.now() + INVITATION_TTL_MS);
+  await invitation.save();
+
+  // Send new email
+  const [organization, inviter] = await Promise.all([
+    Organization.findById(invitation.orgId),
+    User.findById(invitation.invitedBy),
+  ]);
+
+  try {
+    await emailService.sendInvitationEmail(invitation.email, rawToken, {
+      orgName: organization?.name || 'Organisasi',
+      inviterName: inviter?.name || 'Seseorang',
+      role: invitation.role,
+    });
+  } catch (err) {
+    console.error('[invitations.service] Failed to resend invitation email:', err);
+  }
+
+  return invitation;
+}
+
 export default {
   createInvitation,
   listInvitations,
   revokeInvitation,
   getInvitationPreview,
   acceptInvitation,
+  resendInvitation,
 };

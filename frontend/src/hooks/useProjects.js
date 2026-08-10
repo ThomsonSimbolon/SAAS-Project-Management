@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import * as projectService from '../services/projectService';
 
 /**
- * Loads the current org's active project list — shared by the Sidebar
+ * Loads the current org's project list — shared by the Sidebar
  * (project switcher) and the Dashboard page. Each consumer gets its own
  * fetch (no shared cache) which is acceptable at MVP scale (PRD free plan
  * limit: max 3 projects/org).
@@ -13,8 +13,11 @@ import * as projectService from '../services/projectService';
  * useMembers(orgId): skip fetching (stay in a resolving state, not an
  * error state) until the caller has one, typically from
  * src/hooks/useResolvedOrgId.js.
+ *
+ * @param {string} orgId - Organization ID
+ * @param {'active'|'archived'} status - Filter by project status (default: 'active')
  */
-export default function useProjects(orgId) {
+export default function useProjects(orgId, status = 'active') {
   const [projects, setProjects] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -24,14 +27,14 @@ export default function useProjects(orgId) {
     setIsLoading(true);
     setError(null);
     try {
-      const data = await projectService.listProjects({ orgId, status: 'active' });
+      const data = await projectService.listProjects({ orgId, status });
       setProjects(data.projects || []);
     } catch (err) {
       setError(err);
     } finally {
       setIsLoading(false);
     }
-  }, [orgId]);
+  }, [orgId, status]);
 
   useEffect(() => {
     refresh();

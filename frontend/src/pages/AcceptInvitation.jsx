@@ -57,6 +57,7 @@ export default function AcceptInvitation() {
   const [errorCode, setErrorCode] = useState(null);
   const [invitation, setInvitation] = useState(null);
   const [isAccepting, setIsAccepting] = useState(false);
+  const [isResending, setIsResending] = useState(false);
 
   useEffect(() => {
     if (isInitializing) return; // wait for the silent refresh so emailMatches reflects the real session
@@ -100,6 +101,19 @@ export default function AcceptInvitation() {
     navigate('/login', { replace: true, state: { from: { pathname: `/invitations/${token}` } } });
   }
 
+  async function handleResend() {
+    setIsResending(true);
+    try {
+      await invitationService.resendInvitation(token);
+      showToast('Undangan baru telah dikirim ke email kamu', { variant: 'success' });
+    } catch (err) {
+      const message = err.response?.data?.message || 'Gagal mengirim ulang undangan';
+      showToast(message, { variant: 'error' });
+    } finally {
+      setIsResending(false);
+    }
+  }
+
   if (isInitializing || status === 'loading') {
     return (
       <AuthLayout title="Memuat undangan…" subtitle="Mohon tunggu sebentar">
@@ -120,8 +134,8 @@ export default function AcceptInvitation() {
           <Button
             variant="secondary"
             className="mt-4"
-            disabled
-            title="Fitur ini menyusul — untuk sementara hubungi admin organisasi secara langsung untuk undangan baru."
+            onClick={handleResend}
+            isLoading={isResending}
           >
             Minta invite ulang
           </Button>

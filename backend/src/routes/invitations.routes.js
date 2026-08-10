@@ -14,6 +14,9 @@ const router = Router();
 // when the caller happens to already be logged in, without requiring it.
 router.get('/:token', optionalAuthenticate, invitationsController.getInvitationPreview);
 
+// Resend expired invitation (§7.3) — generates a fresh token + sends new email.
+router.post('/:token/resend', invitationsController.resendInvitation);
+
 // Accepting requires being logged in as the invited user (§4.2 step 4).
 router.post('/:token/accept', authenticate, invitationsController.acceptInvitation);
 

@@ -1,17 +1,18 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { 
-  FolderKanban, 
-  Plus, 
-  Users, 
-  CheckCircle2, 
-  Clock, 
-  ShieldCheck, 
+import {
+  FolderKanban,
+  Plus,
+  Users,
+  CheckCircle2,
+  Clock,
+  ShieldCheck,
   ArrowUpRight,
   Kanban,
   Crown,
   User,
-  Sparkles
+  Sparkles,
+  Archive
 } from 'lucide-react';
 import AppShell from '../components/layout/AppShell';
 import Skeleton from '../components/ui/Skeleton';
@@ -34,7 +35,8 @@ const ROLE_BADGES = {
 export default function Dashboard() {
   const { orgId, isResolvingOrg } = useResolvedOrgId();
   const { user, organization } = useAuth();
-  const { projects, isLoading, error, setProjects } = useProjects(orgId);
+  const [projectTab, setProjectTab] = useState('active');
+  const { projects, isLoading, error, setProjects } = useProjects(orgId, projectTab);
   const [isModalOpen, setModalOpen] = useState(false);
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
@@ -139,7 +141,11 @@ export default function Dashboard() {
             <div>
               <p className="text-xs font-semibold uppercase tracking-wider text-text-muted mb-1">Organisasi</p>
               <h3 className="text-base font-bold text-text-heading truncate max-w-[140px]">
-                {organization?.name || 'Acme Corp'}
+                {isResolvingOrg ? (
+                  <Skeleton className="h-5 w-24 inline-block" />
+                ) : (
+                  organization?.name || 'Organisasi'
+                )}
               </h3>
             </div>
             <div className="w-12 h-12 rounded-2xl bg-indigo-500/10 text-indigo-500 flex items-center justify-center">
@@ -244,7 +250,35 @@ export default function Dashboard() {
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="text-lg font-bold text-text-heading">Semua Proyek</h2>
-            <span className="text-xs text-text-muted">{projects.length} Proyek Terdaftar</span>
+            <span className="text-xs text-text-muted">{projects.length} Proyek {projectTab === 'active' ? 'Aktif' : 'Diarsipkan'}</span>
+          </div>
+
+          {/* Tab Switcher */}
+          <div className="flex items-center gap-1 p-1 bg-bg-subtle rounded-xl border border-border/60 w-fit">
+            <button
+              type="button"
+              onClick={() => setProjectTab('active')}
+              className={`inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold rounded-lg transition-all ${
+                projectTab === 'active'
+                  ? 'bg-surface text-text-heading shadow-sm border border-border/80'
+                  : 'text-text-muted hover:text-text-heading hover:bg-surface/50'
+              }`}
+            >
+              <CheckCircle2 size={16} className={projectTab === 'active' ? 'text-status-success' : ''} />
+              Aktif
+            </button>
+            <button
+              type="button"
+              onClick={() => setProjectTab('archived')}
+              className={`inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold rounded-lg transition-all ${
+                projectTab === 'archived'
+                  ? 'bg-surface text-text-heading shadow-sm border border-border/80'
+                  : 'text-text-muted hover:text-text-heading hover:bg-surface/50'
+              }`}
+            >
+              <Archive size={16} className={projectTab === 'archived' ? 'text-status-warning' : ''} />
+              Diarsipkan
+            </button>
           </div>
 
           {isResolvingOrg || (Boolean(orgId) && isLoading) ? (
@@ -255,11 +289,15 @@ export default function Dashboard() {
             </div>
           ) : !orgId ? null : projects.length === 0 ? (
             <EmptyState
-              icon="📋"
-              title="Belum Ada Proyek Aktif"
-              description="Halaman ini menampilkan seluruh proyek aktif tempat Anda terdaftar sebagai anggota."
+              icon={projectTab === 'archived' ? '📦' : '📋'}
+              title={projectTab === 'archived' ? 'Belum Ada Proyek Diarsipkan' : 'Belum Ada Proyek Aktif'}
+              description={
+                projectTab === 'archived'
+                  ? 'Proyek yang diarsipkan akan muncul di sini. Anda dapat mengarsipkan proyek dari menu proyek.'
+                  : 'Halaman ini menampilkan seluruh proyek aktif tempat Anda terdaftar sebagai anggota.'
+              }
               action={
-                canCreateProject ? (
+                projectTab === 'active' && canCreateProject ? (
                   <button
                     type="button"
                     onClick={() => setModalOpen(true)}
@@ -287,22 +325,44 @@ export default function Dashboard() {
 }
 
 function ProjectCard({ project, onOpen }) {
+  const isArchived = project.status === 'archived';
+
   return (
     <div
       onClick={onOpen}
-      className="group relative flex flex-col justify-between rounded-2xl border border-border bg-surface p-6 shadow-sm hover:shadow-md hover:border-accent/50 transition-all cursor-pointer transform hover:-translate-y-1"
+      className={`group relative flex flex-col justify-between rounded-2xl border p-6 shadow-sm hover:shadow-md transition-all cursor-pointer transform hover:-translate-y-1 ${
+        isArchived
+          ? 'bg-bg-subtle/50 border-border/50 hover:border-zinc-500/50 hover:bg-bg-subtle/70'
+          : 'bg-surface border-border hover:border-accent/50'
+      }`}
     >
       <div>
         <div className="flex items-start justify-between gap-3 mb-3">
-          <div className="w-10 h-10 rounded-xl bg-accent/10 text-accent flex items-center justify-center group-hover:bg-accent group-hover:text-accent-fg transition-colors">
+          <div
+            className={`w-10 h-10 rounded-xl flex items-center justify-center transition-colors ${
+              isArchived
+                ? 'bg-zinc-500/10 text-zinc-500'
+                : 'bg-accent/10 text-accent group-hover:bg-accent group-hover:text-accent-fg'
+            }`}
+          >
             <FolderKanban size={20} />
           </div>
-          <span className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-0.5 rounded-full bg-status-success/10 text-status-success border border-status-success/20">
-            Aktif
+          <span
+            className={`inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-0.5 rounded-full border ${
+              isArchived
+                ? 'bg-zinc-500/10 text-zinc-600 dark:text-zinc-400 border-zinc-500/20'
+                : 'bg-status-success/10 text-status-success border-status-success/20'
+            }`}
+          >
+            {isArchived ? 'Archived' : 'Aktif'}
           </span>
         </div>
 
-        <h3 className="text-lg font-bold text-text-heading group-hover:text-accent transition-colors mb-2 line-clamp-1">
+        <h3
+          className={`text-lg font-bold group-hover:transition-colors mb-2 line-clamp-1 ${
+            isArchived ? 'text-text-muted' : 'text-text-heading group-hover:text-accent'
+          }`}
+        >
           {project.name}
         </h3>
 
@@ -311,9 +371,11 @@ function ProjectCard({ project, onOpen }) {
         </p>
       </div>
 
-      <div className="border-t border-border/60 pt-4 mt-2 flex items-center justify-between text-xs text-text-muted">
+      <div className={`border-t pt-4 mt-2 flex items-center justify-between text-xs ${
+        isArchived ? 'border-border/40 text-text-muted/60' : 'border-border/60 text-text-muted'
+      }`}>
         {project.deadline ? (
-          <div className="flex items-center gap-1.5 text-status-warning font-medium">
+          <div className={`flex items-center gap-1.5 font-medium ${isArchived ? 'text-zinc-500' : 'text-status-warning'}`}>
             <Clock size={14} />
             <span>Tenggat: {formatShortDate(project.deadline)}</span>
           </div>
@@ -321,7 +383,11 @@ function ProjectCard({ project, onOpen }) {
           <span>Kanban Board</span>
         )}
 
-        <span className="inline-flex items-center gap-1 font-semibold text-accent group-hover:translate-x-0.5 transition-transform">
+        <span
+          className={`inline-flex items-center gap-1 font-semibold group-hover:translate-x-0.5 transition-transform ${
+            isArchived ? 'text-zinc-500' : 'text-accent'
+          }`}
+        >
           Buka Papan
           <ArrowUpRight size={14} />
         </span>

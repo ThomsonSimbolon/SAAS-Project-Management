@@ -82,3 +82,15 @@ export async function acceptInvitation(req, res, next) {
     next(err);
   }
 }
+
+export async function resendInvitation(req, res, next) {
+  try {
+    const invitation = await invitationsService.resendInvitation({
+      token: req.params.token,
+    });
+
+    res.status(200).json({ invitation });
+  } catch (err) {
+    next(err);
+  }
+}
