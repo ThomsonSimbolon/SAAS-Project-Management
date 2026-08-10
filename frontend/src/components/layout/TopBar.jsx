@@ -15,7 +15,7 @@ export default function TopBar({ onOpenSidebar }) {
   const { user, organization, logout } = useAuth();
   const { isDark, toggleTheme } = useTheme();
   const { orgId } = useResolvedOrgId();
-  const { projects } = useProjects();
+  const { projects = [] } = useProjects(orgId);
 
   const [isMenuOpen, setMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');

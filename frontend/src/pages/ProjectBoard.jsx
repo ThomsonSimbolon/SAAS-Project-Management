@@ -55,11 +55,6 @@ export default function ProjectBoard() {
   const [attachmentStreamEvent, setAttachmentStreamEvent] = useState(null);
   const handledDeepLinkRef = useRef(null);
 
-  // Refresh task list when AI creates tasks
-  const handleTasksCreated = useCallback(() => {
-    loadTasks();
-  }, [loadTasks]);
-
   const loadBoard = useCallback(async () => {
     const data = await projectService.getProject(projectId);
     setProject(data.project);
@@ -70,6 +65,11 @@ export default function ProjectBoard() {
     const data = await taskService.listTasks(projectId, filters);
     setTasks(data.tasks || []);
   }, [projectId, filters]);
+
+  // Refresh task list when AI creates tasks
+  const handleTasksCreated = useCallback(() => {
+    loadTasks();
+  }, [loadTasks]);
 
   // Initial load: project + board + tasks together.
   useEffect(() => {
