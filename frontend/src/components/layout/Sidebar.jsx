@@ -11,7 +11,8 @@ import {
   X,
   ChevronRight,
   PanelLeftClose,
-  TrendingUp
+  TrendingUp,
+  Sparkles
 } from 'lucide-react';
 import useProjects from '../../hooks/useProjects';
 import useResolvedOrgId from '../../hooks/useResolvedOrgId';
@@ -33,6 +34,7 @@ export default function Sidebar({ isOpen, onClose, isCollapsed, onToggleCollapse
 
   const userRole = organization?.role || 'member';
   const canCreateProject = ['owner', 'admin', 'project_manager'].includes(userRole);
+  const canAccessAiSettings = ['owner', 'admin'].includes(userRole);
   const roleConfig = ROLE_BADGES[userRole] || ROLE_BADGES.member;
   const RoleIcon = roleConfig.icon;
 
@@ -164,6 +166,25 @@ export default function Sidebar({ isOpen, onClose, isCollapsed, onToggleCollapse
                 {!isCollapsed && <span>Pengaturan Anggota</span>}
               </NavLink>
             </li>
+            {canAccessAiSettings && (
+              <li>
+                <NavLink
+                  to="/settings/ai"
+                  onClick={onClose}
+                  className={({ isActive }) =>
+                    `flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-all ${
+                      isActive
+                        ? 'bg-accent/10 text-accent font-semibold border-r-2 border-accent'
+                        : 'text-text-muted hover:bg-bg-subtle hover:text-text'
+                    } ${isCollapsed ? 'justify-center' : ''}`
+                  }
+                  title={isCollapsed ? 'Pengaturan AI' : undefined}
+                >
+                  <Sparkles size={18} />
+                  {!isCollapsed && <span>Pengaturan AI</span>}
+                </NavLink>
+              </li>
+            )}
           </ul>
         </div>
 

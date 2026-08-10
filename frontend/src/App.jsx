@@ -15,6 +15,7 @@ const Dashboard = lazy(() => import('./pages/Dashboard'));
 const ProjectBoard = lazy(() => import('./pages/ProjectBoard'));
 const SettingsMembers = lazy(() => import('./pages/SettingsMembers'));
 const SettingsProfile = lazy(() => import('./pages/SettingsProfile'));
+const SettingsAISettings = lazy(() => import('./pages/SettingsAISettings'));
 const MemberPerformance = lazy(() => import('./pages/MemberPerformance'));
 const AcceptInvitation = lazy(() => import('./pages/AcceptInvitation'));
 
@@ -99,6 +100,14 @@ function App() {
           element={
             <ProtectedRoute>
               <SettingsProfile />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/settings/ai"
+          element={
+            <ProtectedRoute>
+              <SettingsAISettings />
             </ProtectedRoute>
           }
         />

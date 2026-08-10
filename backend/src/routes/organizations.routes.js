@@ -4,6 +4,7 @@ import { requireOrgRole } from '../middleware/rbac.js';
 import * as organizationsController from '../controllers/organizations.controller.js';
 import * as invitationsController from '../controllers/invitations.controller.js';
 import * as membersController from '../controllers/members.controller.js';
+import * as aiController from '../controllers/ai.controller.js';
 
 const router = Router();
 
@@ -41,5 +42,8 @@ router.post(
   requireOrgRole('owner'),
   organizationsController.transferOwnership
 );
+
+// --- AI Usage (PRD Fitur 06 §7) — Owner/Admin only ---
+router.get('/:orgId/ai-usage', requireOrgRole('admin'), aiController.getUsage);
 
 export default router;

@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
+import { Users, Sparkles } from 'lucide-react';
 import AppShell from '../components/layout/AppShell';
 import Button from '../components/ui/Button';
 import Card from '../components/ui/Card';
@@ -10,6 +12,7 @@ import InviteMemberModal from '../components/settings/InviteMemberModal';
 import TransferOwnershipModal from '../components/settings/TransferOwnershipModal';
 import MemberRow from '../components/settings/MemberRow';
 import InvitationRow from '../components/settings/InvitationRow';
+import AIUsageDashboard from '../components/settings/AIUsageDashboard';
 import useResolvedOrgId from '../hooks/useResolvedOrgId';
 import useMembers from '../hooks/useMembers';
 import { useAuth } from '../hooks/useAuth';
@@ -29,8 +32,13 @@ export default function SettingsMembers() {
   const { orgId, isResolving: isResolvingOrg } = useResolvedOrgId();
   const { user, organization, setOrganization } = useAuth();
   const { showToast } = useToast();
+  const navigate = useNavigate();
+  const location = useLocation();
 
   const { members, invitations, isLoading, error, setMembers, setInvitations } = useMembers(orgId);
+
+  // Tab state: 'members' or 'ai'
+  const currentTab = location.pathname.includes('/settings/ai') ? 'ai' : 'members';
 
   const [isInviteOpen, setInviteOpen] = useState(false);
   const [isTransferOpen, setTransferOpen] = useState(false);
@@ -38,6 +46,11 @@ export default function SettingsMembers() {
   const [invitationPendingRevoke, setInvitationPendingRevoke] = useState(null);
   const [isRemoving, setIsRemoving] = useState(false);
   const [isRevoking, setIsRevoking] = useState(false);
+
+  // User role check for AI Settings access
+  const myMembership = members.find((member) => isSameMember(member, user?._id));
+  const myRole = myMembership?.role || null;
+  const canAccessAiSettings = ['owner', 'admin'].includes(myRole);
 
   // Fetch org name/plan once orgId is known — needed for the header and for
   // Transfer Ownership's "type the org name to confirm" step (§4.5).
@@ -57,9 +70,6 @@ export default function SettingsMembers() {
       cancelled = true;
     };
   }, [orgId, organization?.name, setOrganization]);
-
-  const myMembership = members.find((member) => isSameMember(member, user?._id));
-  const myRole = myMembership?.role || null;
 
   async function handleUpdateRole(member, nextRole) {
     const previous = members;
@@ -157,89 +167,127 @@ export default function SettingsMembers() {
         <div>
           <h1 className="text-xl font-semibold text-text-heading">Settings</h1>
           <p className="text-sm text-text-muted">
-            {organization?.name ? `Kelola anggota ${organization.name}.` : 'Kelola anggota organisasimu.'}
+            {organization?.name ? `Kelola ${organization.name}.` : 'Kelola organisasimu.'}
           </p>
         </div>
 
-        {error && (
-          <Alert variant="danger">Gagal memuat data member. Coba muat ulang halaman.</Alert>
-        )}
+        {/* Tab Navigation */}
+        <div className="flex items-center gap-1 rounded-xl bg-bg-subtle p-1 border border-border w-fit">
+          <button
+            type="button"
+            onClick={() => navigate('/settings/members')}
+            className={`flex items-center gap-2 px-4 py-2 text-sm font-semibold rounded-lg transition-all ${
+              currentTab === 'members'
+                ? 'bg-surface text-accent shadow-sm'
+                : 'text-text-muted hover:text-text'
+            }`}
+          >
+            <Users size={16} />
+            <span>Members</span>
+          </button>
+          {canAccessAiSettings && (
+            <button
+              type="button"
+              onClick={() => navigate('/settings/ai')}
+              className={`flex items-center gap-2 px-4 py-2 text-sm font-semibold rounded-lg transition-all ${
+                currentTab === 'ai'
+                  ? 'bg-surface text-accent shadow-sm'
+                  : 'text-text-muted hover:text-text'
+              }`}
+            >
+              <Sparkles size={16} />
+              <span>AI Settings</span>
+            </button>
+          )}
+        </div>
 
-        <section>
-          <div className="mb-3 flex items-center justify-between gap-3">
-            <h2 className="text-sm font-semibold text-text-heading">Members</h2>
-            {canInvite && (
-              <Button className="w-auto" onClick={() => setInviteOpen(true)}>
-                + Invite Member
-              </Button>
+        {currentTab === 'ai' ? (
+          // AI Settings Tab Content
+          <AIUsageDashboard />
+        ) : (
+          // Members Tab Content
+          <>
+            {error && (
+              <Alert variant="danger">Gagal memuat data member. Coba muat ulang halaman.</Alert>
             )}
-          </div>
 
-          <Card className="p-0">
-            {isLoading ? (
-              <div className="space-y-3 p-4">
-                <Skeleton className="h-10 w-full" />
-                <Skeleton className="h-10 w-full" />
-                <Skeleton className="h-10 w-full" />
+            <section>
+              <div className="mb-3 flex items-center justify-between gap-3">
+                <h2 className="text-sm font-semibold text-text-heading">Members</h2>
+                {canInvite && (
+                  <Button className="w-auto" onClick={() => setInviteOpen(true)}>
+                    + Invite Member
+                  </Button>
+                )}
               </div>
-            ) : members.length === 0 ? (
-              <EmptyState className="border-none" title="Belum ada member" description="Undang anggota tim untuk mulai berkolaborasi." />
-            ) : (
-              members.map((member) => (
-                <MemberRow
-                  key={member._id}
-                  member={member}
-                  myRole={myRole}
-                  currentUserId={user?._id}
-                  onUpdateRole={handleUpdateRole}
-                  onRemoveRequest={setMemberPendingRemoval}
-                />
-              ))
+
+              <Card className="p-0">
+                {isLoading ? (
+                  <div className="space-y-3 p-4">
+                    <Skeleton className="h-10 w-full" />
+                    <Skeleton className="h-10 w-full" />
+                    <Skeleton className="h-10 w-full" />
+                  </div>
+                ) : members.length === 0 ? (
+                  <EmptyState className="border-none" title="Belum ada member" description="Undang anggota tim untuk mulai berkolaborasi." />
+                ) : (
+                  members.map((member) => (
+                    <MemberRow
+                      key={member._id}
+                      member={member}
+                      myRole={myRole}
+                      currentUserId={user?._id}
+                      onUpdateRole={handleUpdateRole}
+                      onRemoveRequest={setMemberPendingRemoval}
+                    />
+                  ))
+                )}
+              </Card>
+            </section>
+
+            {(invitations.length > 0 || canInvite) && (
+              <section>
+                <h2 className="mb-3 text-sm font-semibold text-text-heading">Pending Invitations</h2>
+                <Card className="p-0">
+                  {isLoading ? (
+                    <div className="space-y-3 p-4">
+                      <Skeleton className="h-10 w-full" />
+                    </div>
+                  ) : invitations.length === 0 ? (
+                    <EmptyState className="border-none" title="Tidak ada undangan tertunda" />
+                  ) : (
+                    invitations.map((invitation) => (
+                      <InvitationRow
+                        key={invitation._id}
+                        invitation={invitation}
+                        canRevoke={canRevoke}
+                        onRevokeRequest={setInvitationPendingRevoke}
+                      />
+                    ))
+                  )}
+                </Card>
+              </section>
             )}
-          </Card>
-        </section>
 
-        {(invitations.length > 0 || canInvite) && (
-          <section>
-            <h2 className="mb-3 text-sm font-semibold text-text-heading">Pending Invitations</h2>
-            <Card className="p-0">
-              {isLoading ? (
-                <div className="space-y-3 p-4">
-                  <Skeleton className="h-10 w-full" />
-                </div>
-              ) : invitations.length === 0 ? (
-                <EmptyState className="border-none" title="Tidak ada undangan tertunda" />
-              ) : (
-                invitations.map((invitation) => (
-                  <InvitationRow
-                    key={invitation._id}
-                    invitation={invitation}
-                    canRevoke={canRevoke}
-                    onRevokeRequest={setInvitationPendingRevoke}
-                  />
-                ))
-              )}
-            </Card>
-          </section>
-        )}
-
-        {canTransfer && (
-          <section>
-            <h2 className="mb-3 text-sm font-semibold text-status-danger">Danger Zone</h2>
-            <Card className="border-status-danger/30">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <p className="text-sm font-medium text-text-heading">Transfer Ownership</p>
-                  <p className="text-sm text-text-muted">
-                    Jadikan salah satu Admin sebagai Owner baru. Akunmu akan diturunkan jadi Admin.
-                  </p>
-                </div>
-                <Button variant="danger" className="w-auto" onClick={() => setTransferOpen(true)}>
-                  Transfer Ownership
-                </Button>
-              </div>
-            </Card>
-          </section>
+            {canTransfer && (
+              <section>
+                <h2 className="mb-3 text-sm font-semibold text-status-danger">Danger Zone</h2>
+                <Card className="border-status-danger/30">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <p className="text-sm font-medium text-text-heading">Transfer Ownership</p>
+                      <p className="text-sm text-text-muted">
+                        Jadikan salah satu Admin sebagai Owner baru. Akunmu akan diturunkan jadi Admin.
+                      </p>
+                    </div>
+                    <Button variant="danger" className="w-auto" onClick={() => setTransferOpen(true)}>
+                      Transfer Ownership
+                    </Button>
+                  </div>
+                </Card>
+              </section>
+            )}
+          </>
         )}
       </div>
 

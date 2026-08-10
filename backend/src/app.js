@@ -13,6 +13,8 @@ import commentsRoutes from './routes/comments.routes.js';
 import attachmentsRoutes from './routes/attachments.routes.js';
 import notificationsRoutes from './routes/notifications.routes.js';
 import sseRoutes from './routes/sse.routes.js';
+import aiRoutes from './routes/ai.routes.js';
+import generationsRoutes from './routes/generations.routes.js';
 import { getUploadBaseDir } from './services/storageService.js';
 
 /**
@@ -69,6 +71,12 @@ app.use('/api/comments', commentsRoutes.commentScoped);
 app.use('/api/attachments', attachmentsRoutes.uploadScoped);
 app.use('/api/attachments', attachmentsRoutes.attachmentScoped);
 app.use('/api/notifications', notificationsRoutes);
+
+// --- AI Task Assistant Routes (Fitur 06) ---
+// AI Quick Add & Breakdown (project-scoped)
+app.use('/api', aiRoutes);
+// AI Generation accept/reject
+app.use('/api/ai-generations', generationsRoutes);
 
 // --- Serve uploaded files as static files ---
 // Files disimpan di backend/uploads/ dan diakses via GET /uploads/<key>

@@ -40,3 +40,12 @@ export function LabelBadge({ label, className = '' }) {
     </span>
   );
 }
+
+// Generic Badge component for custom status/text
+export default function Badge({ children, className = '' }) {
+  return (
+    <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-medium text-white bg-gray-500 ${className}`}>
+      {children}
+    </span>
+  );
+}

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
-import { Kanban, TableProperties } from 'lucide-react';
+import { Kanban, TableProperties, GitBranch } from 'lucide-react';
 import AppShell from '../components/layout/AppShell';
 import FilterBar from '../components/kanban/FilterBar';
 import KanbanBoard from '../components/kanban/KanbanBoard';
@@ -11,6 +11,8 @@ import Skeleton from '../components/ui/Skeleton';
 import EmptyState from '../components/EmptyState';
 import Alert from '../components/ui/Alert';
 import RealtimeStatusIndicator from '../components/ui/RealtimeStatusIndicator';
+import FlowchartView from '../components/ai/FlowchartView';
+import { AIQuickAddButton, AIBreakdownButton } from '../components/ai';
 import { useToast } from '../hooks/useToast';
 import { useAuth } from '../hooks/useAuth';
 import useProjectStream from '../hooks/useProjectStream';
@@ -52,6 +54,11 @@ export default function ProjectBoard() {
   const [commentStreamEvent, setCommentStreamEvent] = useState(null);
   const [attachmentStreamEvent, setAttachmentStreamEvent] = useState(null);
   const handledDeepLinkRef = useRef(null);
+
+  // Refresh task list when AI creates tasks
+  const handleTasksCreated = useCallback(() => {
+    loadTasks();
+  }, [loadTasks]);
 
   const loadBoard = useCallback(async () => {
     const data = await projectService.getProject(projectId);
@@ -412,42 +419,77 @@ export default function ProjectBoard() {
           )}
 
           {!isLoading && (
-            <div className="flex items-center gap-1 rounded-xl bg-bg-subtle p-1 border border-border select-none">
-              <button
-                type="button"
-                onClick={() => setViewMode('kanban')}
-                className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg transition-all ${
-                  viewMode === 'kanban'
-                    ? 'bg-surface text-accent shadow-sm'
-                    : 'text-text-muted hover:text-text'
-                }`}
-              >
-                <Kanban size={14} />
-                <span>Kanban Board</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setViewMode('table')}
-                className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg transition-all ${
-                  viewMode === 'table'
-                    ? 'bg-surface text-accent shadow-sm'
-                    : 'text-text-muted hover:text-text'
-                }`}
-              >
-                <TableProperties size={14} />
-                <span>Tabel Task</span>
-              </button>
+            <div className="flex items-center gap-3">
+              <div className="flex items-center gap-1 rounded-xl bg-bg-subtle p-1 border border-border select-none">
+                <button
+                  type="button"
+                  onClick={() => setViewMode('kanban')}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg transition-all ${
+                    viewMode === 'kanban'
+                      ? 'bg-surface text-accent shadow-sm'
+                      : 'text-text-muted hover:text-text'
+                  }`}
+                >
+                  <Kanban size={14} />
+                  <span>Board</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMode('table')}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg transition-all ${
+                    viewMode === 'table'
+                      ? 'bg-surface text-accent shadow-sm'
+                      : 'text-text-muted hover:text-text'
+                  }`}
+                >
+                  <TableProperties size={14} />
+                  <span>List</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMode('flowchart')}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg transition-all ${
+                    viewMode === 'flowchart'
+                      ? 'bg-surface text-accent shadow-sm'
+                      : 'text-text-muted hover:text-text'
+                  }`}
+                >
+                  <GitBranch size={14} />
+                  <span>Flowchart</span>
+                </button>
+              </div>
+
+              {/* AI Task Assistant buttons */}
+              <div className="flex items-center gap-2">
+                <AIQuickAddButton
+                  projectId={projectId}
+                  onTaskCreated={handleTasksCreated}
+                />
+                {['owner', 'admin', 'project_manager'].includes(myRole) && (
+                  <AIBreakdownButton
+                    projectId={projectId}
+                    onTasksCreated={handleTasksCreated}
+                  />
+                )}
+              </div>
             </div>
           )}
         </div>
 
-        {!isLoading && <FilterBar filters={filters} onChange={setFilters} currentUserId={user?._id} assigneeOptions={projectMembers} />}
+        {!isLoading && viewMode !== 'flowchart' && <FilterBar filters={filters} onChange={setFilters} currentUserId={user?._id} assigneeOptions={projectMembers} />}
 
         {isLoading ? (
           <div className="flex flex-1 gap-4 overflow-x-auto px-4 py-4">
             {[0, 1, 2, 3].map((i) => (
               <Skeleton key={i} className="h-full w-72 shrink-0" />
             ))}
+          </div>
+        ) : viewMode === 'flowchart' ? (
+          <div className="flex-1 overflow-auto">
+            <FlowchartView
+              projectId={projectId}
+              onOpenTask={(taskId) => setSelectedTaskId(taskId)}
+            />
           </div>
         ) : sortedColumns.length === 0 ? (
           <EmptyState className="m-4" title="Board belum siap" description="Tidak ada kolom pada board ini." />
